@@ -43,7 +43,13 @@ h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(22px,2.6vw,30px);margin-b
 .tabs a[aria-selected=true]{color:var(--ink);border-color:var(--ink);background:var(--bg)}
 </style>
 <nav class="tabs" role="tablist"><a href="#slotting" id="t-slot" role="tab" aria-selected="true">Slotting y gemelo digital</a><a href="#vista3d" id="t-3d" role="tab" aria-selected="false">Vista 3D</a><a href="#comentarios" id="t-com" role="tab" aria-selected="false">Comentarios del dueño</a></nav>
+<style>
+.savebar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px max(4vw,16px);background:#0b2a5b;color:#fff}
+.savebar button{background:#fff;color:#0b2a5b;border-color:#fff;font-size:16px;padding:8px 22px}
+.savebar .ls{font-weight:600}.savebar .sm{font-size:14px;opacity:.9}
+</style>
 <div id="tab-slot">
+<div class="savebar"><button id="saveall" type="button">Grabar</button><span class="ls" id="lastsave">Todavía no se grabó</span><span class="sm" id="savemsg" aria-live="polite"></span><span class="ls" id="valcount" style="flex-basis:100%"></span></div>
 <header class="band top"><div class="wrap">
   <h1 id="ttl">Slotting por rotación: lo que más sale, al lado del portón</h1>
   <p class="lead" id="lead">Calculando…</p>
@@ -58,6 +64,7 @@ h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(22px,2.6vw,30px);margin-b
 .wt{width:100%;font-size:14px}.wt td,.wt th{padding:4px 6px}
 .weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:10px}.wkc{background:var(--card);border:1px solid var(--line);padding:12px}.wkc h4{margin:0 0 6px;font:700 17px 'Inter Tight',sans-serif}.wkc.peak{border:2px solid var(--red)}.mt{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px solid var(--line)}.mt b{font-variant-numeric:tabular-nums}.ok{color:#1f7a4d}.wn{color:#b86e00}.al{color:var(--red)}
 .tr{display:grid;grid-template-columns:120px repeat(9,minmax(44px,1fr));gap:2px;font-size:12px;min-width:620px;margin-bottom:2px}.tr div{padding:6px 2px;text-align:center;color:#0b0d0f}.tr .h{color:var(--ink);background:none;text-align:left;font-weight:600}
+.sup,.fix{border:0;cursor:pointer;min-height:0}
 .sup{display:inline-block;background:var(--red);color:#fff;font:700 11px Inter,sans-serif;padding:1px 6px;border-radius:3px;margin-left:6px;vertical-align:1px}.fix{display:inline-block;background:#1f7a4d;color:#fff;font:700 11px Inter,sans-serif;padding:1px 6px;border-radius:3px}
 .ovr{margin-top:14px;background:var(--panel);padding:10px 14px}.ovr summary{cursor:pointer;min-height:32px}#ovt input{width:90px;font:15px Inter,sans-serif;min-height:36px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);text-align:right}
 #stamp{font-size:13px;color:var(--mute);margin:8px 0 0}
@@ -113,10 +120,10 @@ button.alt{background:transparent;color:var(--ink)}
     <label>Viajes por hora por tramo que se consideran congestión<input id="cong" type="number" min="10" max="300" step="5" value="60"></label>
     <label>Holgura libre en el entrepiso (%, otros criterios)<input id="ho" type="number" min="0" max="80" step="5" value="5"></label>
   </div>
-  <details class="ovr"><summary><b>Medidas supuestas de productos (editables)</b> · <span class="sup">Supuesto</span> son las que no vienen en la descripción; si el dueño corrige una, todo se recalcula</summary>
+  <details class="ovr"><summary><b>Medidas supuestas de productos (editables)</b> · <span class="sup">Supuesto</span> son las que no vienen en la descripción. Si el dueño cambia un número pasa a <span class="fix">Validado</span> y todo se recalcula; si el número ya es correcto, tocá la etiqueta para validarlo sin cambiarlo</summary>
     <div class="scroll"><table id="ovt" style="min-width:760px"><thead><tr><th>Código</th><th>Artículo</th><th class="n">Ancho (m)</th><th class="n">Largo (m)</th><th class="n">Alto por unidad (m)</th><th class="n">Apilado máx. (muebles)</th><th>Estado</th></tr></thead><tbody></tbody></table></div>
   </details>
-  <div class="row"><button id="savecfg">Grabar supuestos y parámetros</button><span id="cfgmsg" class="src" aria-live="polite"></span></div>
+  <div class="row"><button id="savecfg">Grabar supuestos y parámetros</button><span id="cfgmsg" class="src" aria-live="polite"></span><span id="cfglast" class="src"></span></div>
   <p id="stamp" aria-live="polite"></p>
   <div class="row"><button id="reset" class="alt">Volver a los valores iniciales</button></div>
 </div></section>
@@ -257,16 +264,16 @@ tr.hl td{background:var(--panel)}
 </style>
 <section id="tab-3d" class="band" hidden><div class="wrap">
   <h2>Vista 3D del almacenaje</h2>
-  <p style="margin-top:0;max-width:85ch">Muestra el slotting actual en tres dimensiones: cada colchón, base o mueble se dibuja como una capa de la pila, con la altura real que permite el plano. Cada producto tiene adelante, del lado de la calle, la misma etiqueta que en el plano. Se actualiza solo cuando cambian los parámetros o el escenario.</p>
+  <p style="margin-top:0;max-width:85ch">Muestra el slotting actual de la <b>nave 1</b> (cartel azul) y la <b>nave 2</b> (cartel verde) en tres dimensiones, juntas o de a una: cada colchón, base o mueble se dibuja como una capa de la pila, con la altura real que permite el plano. Cada producto tiene adelante, del lado de la calle, la misma etiqueta que en el plano. Se actualiza solo cuando cambian los parámetros o el escenario.</p>
   <div class="ctl" style="margin-bottom:10px">
-    <label>Qué mostrar<select id="v3view"><option value="1PB">Nave 1 · planta baja</option><option value="1EP">Nave 1 · entrepiso</option><option value="2PB">Nave 2 · planta baja</option><option value="2EP">Nave 2 · entrepiso</option><option value="1ALL">Nave 1 completa</option><option value="2ALL">Nave 2 completa</option></select></label>
+    <label>Qué mostrar<select id="v3view"><option value="BALL" selected>Las dos naves completas</option><option value="BPB">Las dos naves · planta baja</option><option value="BEP">Las dos naves · entrepiso</option><option value="1PB">Nave 1 · planta baja</option><option value="1EP">Nave 1 · entrepiso</option><option value="2PB">Nave 2 · planta baja</option><option value="2EP">Nave 2 · entrepiso</option><option value="1ALL">Nave 1 completa</option><option value="2ALL">Nave 2 completa</option></select></label>
     <label>Etiquetas<select id="v3lab"><option value="1" selected>Mostrar</option><option value="0">Ocultar</option></select></label>
   </div>
   <div class="row" style="margin-top:0;margin-bottom:10px"><button class="alt" id="v3a" type="button">Desde el portón</button><button class="alt" id="v3b" type="button">Desde arriba</button><button class="alt" id="v3c" type="button">Desde el costado</button><span class="src" id="v3msg" aria-live="polite"></span></div>
   <div id="v3" style="width:100%;min-height:420px;background:var(--panel);touch-action:none"></div>
   <p class="src">Arrastrá para girar, con dos dedos o la rueda del mouse para acercar, y con el botón derecho (o tres dedos) para desplazar. El color de cada pila es el mismo del mapa de calor: rojo es lo que más sale. Las columnas son las del plano; el entrepiso está a 2,50 m y el techo baja hacia los muros.</p>
 </div></section>
-<section id="tab-com" class="band" hidden><div class="com">
+<section id="tab-com" hidden><div class="savebar"><button id="csave2" type="button">Grabar comentarios</button><span class="ls" id="clast">Todavía no se grabó</span><span class="sm" id="cmsg2" aria-live="polite"></span></div><div class="band"><div class="com">
   <h2>Comentarios del dueño sobre el slotting</h2>
   <p style="margin-top:0">Escribí acá todo lo que veas: lo que está bien, lo que está mal, lo que no se entiende y los datos que haya que corregir (medidas, alturas, cómo se sube al entrepiso, cuánta gente hay, qué productos se venden juntos). No hay límite de largo; la hoja tiene marcas cada página.</p>
   <p style="margin-top:0"><b>Para que tus comentarios lleguen:</b> tocá <b>Grabar</b> para guardarlos en esta computadora y después <b>Descargar en Word</b> y mandá ese archivo por WhatsApp o mail. También podés tocar <b>Copiar todo</b> y pegarlo en un mensaje.</p>
@@ -276,8 +283,8 @@ tr.hl td{background:var(--panel)}
   <h3 style="font:600 18px Inter,sans-serif;margin:22px 0 6px">Bitácora de comentarios grabados</h3>
   <p class="src" style="margin-top:0">Cada vez que se toca Grabar queda una entrada con fecha y hora. El Word descargado trae todas las entradas, de la más nueva a la más vieja.</p>
   <ol id="clog" class="clog"></ol>
-  <div class="cbar" style="position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line)"><button id="csave" type="button">Grabar</button><button id="cdoc" class="alt" type="button">Descargar en Word</button><button id="ccopy" class="alt" type="button">Copiar todo</button><span class="cst" id="cmsg" aria-live="polite"></span></div>
-</div></section>
+  <div class="cbar" style="position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line)"><button id="csave" type="button">Grabar</button><button id="cdoc" class="alt" type="button">Descargar en Word</button><button id="ccopy" class="alt" type="button">Copiar todo</button><span class="cst" id="cmsg" aria-live="polite"></span><b class="cst" id="clast2"></b></div>
+</div></div></section>
 <script>
 const P=[["990415", "BASE VIGGO PREMIUM 1.40X1.90", 18.4, 20.2, 1, 1, 1.9, 1.4, 11, 0, "Medida de la descripción", "Bases", 349, 30, 6407, 605], ["990414", "BASE VIGGO PREMIUM 1.00X2.00", 16.8, 9.5, 2, 5, 2.0, 1.0, 11, 0, "Medida de la descripción", "Bases", 344, 27, 5847, 285], ["990454", "COLCHON ESMERALDA 140X190X26", 12.1, 13.0, 3, 2, 1.9, 1.4, 11, 0, "Medida de la descripción", "Colchones", 348, 30, 4220, 391], ["990412", "BASE VIGGO PREMIUM 0.80X2.00", 11.9, 11.0, 4, 3, 2.0, 0.8, 11, 0, "Medida de la descripción", "Bases", 343, 30, 4136, 329], ["990933", "COLCHON VIGGO MAGNUN 140x190", 7.2, 5.9, 5, 6, 1.9, 1.4, 11, 0, "Medida de la descripción", "Colchones", 338, 30, 2517, 177], ["990029", "COLCH ESP VIGGO ZAFIRO 140X190", 6.7, 10.1, 6, 4, 1.9, 1.4, 11, 0, "Medida de la descripción", "Colchones", 317, 30, 2331, 304], ["990413", "BASE VIGGO PREMIUM 0.90X2.00", 6.3, 4.8, 7, 8, 2.0, 0.9, 11, 0, "Medida de la descripción", "Bases", 308, 27, 2186, 144], ["990935", "COLCHON VIGGO MAGNUN 1600X200", 4.3, 5.7, 8, 7, 2.0, 1.6, 11, 0, "Medida de la descripción (1600 se toma como 160)", "Colchones", 319, 29, 1493, 172], ["990411", "BASE VIGGO PREMIUM 1.00X1.90", 4.2, 4.2, 9, 9, 1.9, 1.0, 11, 0, "Medida de la descripción", "Bases", 326, 28, 1474, 125], ["990379", "COLCHON ESMERALDA 100X190X26", 4.1, 4.0, 10, 11, 1.9, 1.0, 11, 0, "Medida de la descripción", "Colchones", 321, 28, 1419, 121], ["990409", "COLCHON ESMERALDA 200X200X26", 3.3, 0.9, 11, 38, 2.0, 2.0, 11, 0, "Medida de la descripción", "Colchones", 307, 18, 1163, 26], ["990999", "COLCHON VIGGO MAGNUM 200X200", 3.3, 2.7, 12, 15, 2.0, 2.0, 11, 0, "Medida de la descripción", "Colchones", 292, 25, 1145, 81], ["990394", "COLCHON ESMERALDA 180X200X26", 3.0, 1.4, 13, 25, 2.0, 1.8, 11, 0, "Medida de la descripción", "Colchones", 310, 25, 1036, 41], ["990456", "BASE VIGGO PREMIUM 0.80X1.90", 2.9, 2.9, 14, 14, 1.9, 0.8, 11, 0, "Medida de la descripción", "Bases", 252, 27, 1027, 86], ["990389", "COLCHON ESMERALDA 130X190X26", 2.6, 3.0, 15, 12, 1.9, 1.3, 11, 0, "Medida de la descripción", "Colchones", 313, 28, 897, 89], ["990391", "COLCHON ESMERALDA 160X200X26", 2.6, 1.2, 16, 30, 2.0, 1.6, 11, 0, "Medida de la descripción", "Colchones", 282, 23, 895, 35], ["990585", "BASE VIGGO PREMIUM 1.30X1.90", 2.2, 2.7, 17, 16, 1.9, 1.3, 11, 0, "Medida de la descripción", "Bases", 282, 26, 770, 80], ["990664", "BASE VIGGO PREMIUM 0.90X1.90", 2.1, 1.1, 18, 33, 1.9, 0.9, 11, 0, "Medida de la descripción", "Bases", 250, 18, 735, 32], ["991174", "COLCHON VIGGO DIAMANTE140X190", 2.1, 1.3, 19, 28, 1.9, 1.4, 11, 0, "Medida de la descripción", "Colchones", 246, 19, 731, 38], ["991052", "SILLON VIGGO PORTO PANA", 2.0, 1.2, 20, 29, 0.9, 0.9, 2, 1, "Supuesto: 0,90×0,90 m, 2 por pila", "Muebles", 274, 18, 704, 36], ["990544", "COLCHON ESMERALDA 90X190X26", 1.7, 0.53, 21, null, 1.9, 0.9, 11, 0, "Medida de la descripción", "Colchones", 211, null, 605, null], ["990408", "COLCHON ESMERALDA 160X190X26", 1.7, 1.4, 22, 24, 1.9, 1.6, 11, 0, "Medida de la descripción", "Colchones", 263, 23, 589, 43], ["990076", "SABANAS CLASSIC 2 1/2 P", 1.6, 0.9, 23, 36, 0.6, 0.4, 10, 1, "Supuesto: cajas de 0,60×0,40 m, 10 unidades por pila", "Blanquería", 221, 19, 545, 27], ["990410", "COLCHON ESMERALDA 100X200X26", 1.5, 0.53, 24, null, 2.0, 1.0, 11, 0, "Medida de la descripción", "Colchones", 219, null, 524, null], ["991136", "SOFACAMA VIGGO OSLO 2 CPOS PANA", 1.5, 4.0, 25, 10, 1.9, 0.95, 3, 1, "Supuesto: 1,90×0,95 m, 3 por pila", "Muebles", 136, 29, 517, 121], ["990407", "COLCHON ESMERALDA 150X190X26", 1.4, 1.3, 26, 26, 1.9, 1.5, 11, 0, "Medida de la descripción", "Colchones", 241, 20, 490, 39], ["990399", "COLCHON DUAL RELAX 190X140", 1.2, 0.47, 27, null, 1.9, 1.4, 11, 0, "Medida de la descripción", "Colchones", 197, null, 427, null], ["990032", "COLCHON DUAL RELAX 190X090", 1.2, 0.4, 28, null, 1.9, 0.9, 11, 0, "Medida de la descripción", "Colchones", 194, null, 421, null], ["990663", "BASE VIGGO PREMIUM 1.50X1.90", 1.2, 0.7, 29, null, 1.9, 1.5, 11, 0, "Medida de la descripción", "Bases", 211, null, 415, null], ["990497", "COLCHON DUAL FORCE 140X190X26", 1.2, 1.8, 30, 19, 1.9, 1.4, 11, 0, "Medida de la descripción", "Colchones", 201, 20, 412, 53], ["990719", "COLCHON VIGGO DIAMANTE200X200", 1.1, 0.47, 31, null, 2.0, 2.0, 11, 0, "Medida de la descripción", "Colchones", 195, null, 383, null], ["990996", "COLCHON VIGGO PERLA 140X190", 1.1, 0.37, 32, null, 1.9, 1.4, 11, 0, "Medida de la descripción", "Colchones", 145, null, 374, null], ["991053", "SILLON VIGGO PORTO RUSTICO", 1.1, 0.8, 33, 42, 0.9, 0.9, 2, 1, "Supuesto: 0,90×0,90 m, 2 por pila", "Muebles", 213, 16, 368, 23], ["990028", "SOMMIER URANIA MATEL. 100x200", 1.0, 0.6, 34, null, 2.0, 1.0, 11, 0, "Medida de la descripción", "Bases", 183, null, 354, null], ["990792", "BOX VIGGO BAMBOO 190X80", 1.0, 1.5, 35, 23, 1.9, 0.8, 11, 0, "Medida de la descripción", "Bases", 124, 17, 347, 44], ["990720", "COLCHON VIGGO DIAMANTE 160X190", 1.0, 0.8, 36, 40, 1.9, 1.6, 11, 0, "Medida de la descripción", "Colchones", 186, 18, 337, 24], ["990503", "BASE.VIGGO MELTO GRIS 140x190", 1.0, 0.0, 37, null, 1.9, 1.4, 11, 0, "Medida de la descripción", "Bases", 124, null, 334, null], ["990404", "COLCHON DUAL RELAX 190X100", 0.9, 0.33, 38, null, 1.9, 1.0, 11, 0, "Medida de la descripción", "Colchones", 156, null, 311, null], ["990168", "JUEGO DE SAB FULLBLANC FULL", 0.9, 0.07, 39, null, 0.6, 0.4, 10, 1, "Supuesto: cajas de 0,60×0,40 m, 10 unidades por pila", "Blanquería", 144, null, 303, null], ["990545", "COLCHON ESMERALDA 80X190X26", 0.8, 1.1, 40, 32, 1.9, 0.8, 11, 0, "Medida de la descripción", "Colchones", 148, 18, 294, 32], ["990025", "COLCHON BLISS 100x200x25.50", 0.8, 0.27, 41, null, 2.0, 1.0, 11, 0, "Medida de la descripción", "Colchones", 158, null, 285, null], ["991128", "SILLON VIGGO SIENA", 0.8, 0.8, 42, 41, 0.9, 0.9, 2, 1, "Supuesto: 0,90×0,90 m, 2 por pila", "Muebles", 128, 16, 264, 24], ["990481", "COLCHON BLISS 1.40x1.9", 0.7, 1.3, 43, 27, 1.9, 1.4, 11, 0, "Medida de la descripción", "Colchones", 170, 20, 254, 39], ["990561", "BOX VIGGO BAMBOO 200X100", 0.7, 0.7, 44, 46, 2.0, 1.0, 11, 0, "Medida de la descripción", "Bases", 91, 7, 252, 22], ["990718", "COLCHON VIGGO DIAMANTE 150X190", 0.7, 0.7, 45, 45, 1.9, 1.5, 11, 0, "Medida de la descripción", "Colchones", 150, 14, 234, 22], ["991203", "COLCHON VIGGO ATLAS DUAL 140X1", 0.4, 2.9, 67, 13, 1.9, 1.4, 11, 1, "Descripción cortada: se asume 140×190", "Colchones", null, 25, null, 87], ["991197", "COLCHON VIGGO CUARZO DUAL 140X", 0.34, 2.1, 75, 17, 1.9, 1.4, 11, 1, "Descripción cortada: se asume 140×190", "Colchones", null, 17, null, 64], ["991230", "SILLON VIGGO GANTE RUSTIC 3 CP", 0.17, 1.8, 107, 18, 2.0, 0.9, 2, 1, "Supuesto: 2,00×0,90 m, 2 por pila", "Muebles", null, 23, null, 55], ["991166", "SOFACAMA VIGGO OSLO 2 CPOS RUS", 0.23, 1.7, 96, 20, 1.9, 0.95, 3, 1, "Supuesto: 1,90×0,95 m, 3 por pila", "Muebles", null, 23, null, 52], ["991200", "SOFACAMA VIGGO CAPRI 1 CPO PAN", 0.17, 1.7, 108, 21, 1.0, 0.95, 3, 1, "Supuesto: 1,00×0,95 m, 3 por pila", "Muebles", null, 20, null, 52], ["991140", "SILLON VIGGO SIENA RUSTICO", 0.21, 1.5, 99, 22, 0.9, 0.9, 2, 1, "Supuesto: 0,90×0,90 m, 2 por pila", "Muebles", null, 19, null, 45], ["991133", "RESPALDO 1.60 MTS VIGGO VICTORIA PANA", 0.14, 1.1, 122, 31, 1.6, 1.2, 11, 1, "Supuesto: 1,60×1,20 m acostado", "Respaldos", null, 19, null, 32], ["990863", "BICAMA VIGGO 32X190X90 NEGRO", 0.54, 1.0, 56, 34, 1.9, 0.9, 6, 1, "Medida de la descripción (0,90×1,90); 6 por pila supuesto", "Muebles", null, 17, null, 29], ["990791", "COLCHON VIGGO BAMBOO 190X160", null, 0.9, null, 35, 1.9, 1.6, 11, 0, "Medida de la descripción", "Colchones", null, 21, null, 28], ["991205", "COLCHON VIGGO ATLAS DUAL 160X2", 0.17, 0.9, 109, 37, 2.0, 1.6, 11, 1, "Descripción cortada: se asume 160×200", "Colchones", null, 19, null, 27], ["990765", "COLCHON DUAL RELAX 190X080", 0.26, 0.8, 90, 39, 1.9, 0.8, 11, 0, "Medida de la descripción", "Colchones", null, 16, null, 25], ["991198", "COLCHON VIGGO MAGNUM 180X200", 0.09, 0.8, 152, 43, 2.0, 1.8, 11, 0, "Medida de la descripción", "Colchones", null, 14, null, 23], ["990992", "COLCHON POCKET ZINUS 200x200", 0.24, 0.7, 92, 44, 2.0, 2.0, 11, 0, "Medida de la descripción", "Colchones", null, 15, null, 22]];
 const INM=[["990503", "BASE.VIGGO MELTO GRIS 140x190", 334, 9.0, 0, "11/08/2026", 1.9, 1.4, 11, 0, "Medida de la descripción", "Bases"], ["990026", "COLCHON BLISS 0.90x1.9", 147, 4.0, 4, "03/11/2026", 1.9, 0.9, 11, 0, "Medida de la descripción", "Colchones"], ["990735", "BOX VIGGO 190X090", 140, 3.8, 0, "08/09/2026", 1.9, 0.9, 11, 0, "Medida de la descripción", "Bases"], ["990467", "BOX VIGGO 190x100", 84, 2.3, 0, "04/08/2026", 1.9, 1.0, 11, 0, "Medida de la descripción", "Bases"], ["990453", "MARINERA VIGGO ATAKAMA", 55, 1.5, 1, "05/10/2026", 1.9, 0.9, 4, 1, "Supuesto: 1,90×0,90 m, 4 por pila", "Muebles"], ["990535", "SOMMIER VIGGO SPRING 140X190", 44, 1.2, 0, "30/07/2026", 1.9, 1.4, 11, 0, "Medida de la descripción", "Bases"], ["991067", "COLCHON INDUCOL ONIX 90x190", 43, 1.2, 0, "02/07/2026", 1.9, 0.9, 11, 0, "Medida de la descripción", "Colchones"], ["990393", "SOMMIER INDUCOL 90 X 190", 42, 1.1, 1, "10/10/2026", 1.9, 0.9, 11, 0, "Medida de la descripción", "Bases"]];
@@ -532,22 +539,26 @@ async function init3dRun(){$('v3msg').textContent='Cargando el visor 3D…';
   const loop=()=>{requestAnimationFrame(loop);if($('tab-3d').hidden)return;ctl.update();Rn.render(sc,cam)};loop();
   T3={Rn,sc,cam,ctl,g:null};$('v3msg').textContent='';return T3;
 }
-function camAt(k){if(!T3)return;const v=$('v3view').value,ep=v.endsWith('EP'),y0=ep?2.75:0,{cam,ctl}=T3;
-  const P={a:[-14,y0+9,NW/2],b:[NL/2,y0+48,NW/2+0.01],c:[NL/2,y0+12,-22]}[k];cam.position.set(...P);ctl.target.set(k==='a'?18:NL/2,y0+1,NW/2);ctl.update()}
+function camAt(k){if(!T3)return;const v=$('v3view').value,ep=v.endsWith('EP'),y0=ep?2.75:0,{cam,ctl}=T3,two=v[0]==='B',zc=two?(2*NW+6)/2:NW/2,f=two?2.3:1;
+  const P={a:[-14*f,y0+9*f+(two?6:0),zc],b:[NL/2,y0+48*f,zc+0.01],c:[NL/2,y0+12*f,-22*f]}[k];cam.position.set(...P);ctl.target.set(k==='a'?18:NL/2,y0+1,zc);ctl.update()}
 async function show3d(){if(!(await init3d()))return;if(D3||T3.view!==$('v3view').value+$('v3lab').value){const first=!T3.g;build3d();D3=false;if(first)camAt('a')}}
 function lbl(lines,col){const c=document.createElement('canvas');c.width=512;c.height=40+lines.length*44;const x=c.getContext('2d');
   x.fillStyle='rgba(255,255,255,.94)';x.fillRect(0,0,c.width,c.height);x.fillStyle=col;x.fillRect(0,0,14,c.height);x.strokeStyle='#0b0d0f';x.lineWidth=4;x.strokeRect(2,2,c.width-4,c.height-4);
   x.fillStyle='#0b0d0f';lines.forEach((s,i)=>{x.font=(i===0?'700 ':'500 ')+'34px Inter,Arial,sans-serif';x.fillText(s,30,52+i*44,c.width-44)});
   const tx=new THREE.CanvasTexture(c);tx.anisotropy=4;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:true}));sp.scale.set(3.2,3.2*c.height/c.width,1);return sp}
 function build3d(){
-  if(!T3||!window._ord)return;const {sc}=T3,v=$('v3view').value,n=+v[0],lv=v.slice(1),showPB=lv!=='EP',showEP=lv!=='PB',labels=$('v3lab').value==='1';T3.view=v+$('v3lab').value;
+  if(!T3||!window._ord)return;const {sc}=T3,v=$('v3view').value,lv=v.slice(1),showPB=lv!=='EP',showEP=lv!=='PB',labels=$('v3lab').value==='1',NAV=v[0]==='B'?[1,2]:[+v[0]];T3.view=v+$('v3lab').value;
   if(T3.g){sc.remove(T3.g);T3.g.traverse(o=>{o.geometry&&o.geometry!==U1&&o.geometry.dispose();if(o.material){o.material.map&&o.material.map.dispose();o.material.dispose()}})}
-  const g=new THREE.Group();T3.g=g;sc.add(g);const mats={};
+  const root=new THREE.Group();T3.g=root;sc.add(root);const mats={};let g=root;
   const M=(c,o)=>{const k=c+'|'+(o??1);return mats[k]??=new THREE.MeshLambertMaterial({color:new THREE.Color(c),transparent:(o??1)<1,opacity:o??1})};
   const box=(w,h,d,x,y,z,c,o)=>{const m=new THREE.Mesh(U1,M(c,o));m.scale.set(w,h,d);m.position.set(x,y,z);g.add(m);return m};
   const line=(pts,c)=>{const ge=new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p)));g.add(new THREE.Line(ge,new THREE.LineBasicMaterial({color:c})))};
   const EPY=2.75,bg=getComputedStyle(document.body).backgroundColor;sc.background=new THREE.Color(bg);
+  for(const [ni,n] of NAV.entries()){g=new THREE.Group();g.position.z=ni*(NW+6);root.add(g);
   box(NL,0.05,NW,NL/2,-0.025,NW/2,'#c9d0d6');box(NL,0.02,NW-2*ST,NL/2,0.01,NW/2,'#eef1f3');
+  {const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d');x.fillStyle=n===1?'#0b2a5b':'#1f7a4d';x.fillRect(0,0,512,160);x.fillStyle='#fff';x.font='800 96px Inter,Arial,sans-serif';x.textAlign='center';x.fillText('NAVE '+n,256,112);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));sp.scale.set(7,2.2,1);sp.position.set(NL+3,9.5,NW/2);g.add(sp);
+    box(NL,0.03,1.2,NL/2,0.02,-0.8,n===1?'#0b2a5b':'#1f7a4d')}
   // muros (contorno), techo y portón
   for(const z of [0,NW])line([[0,0,z],[NL,0,z],[NL,5,z],[0,5,z],[0,0,z]],'#5b6670');
   line([[0,0,0],[0,0,NW]],'#5b6670');line([[NL,0,0],[NL,0,NW]],'#5b6670');
@@ -572,6 +583,7 @@ function build3d(){
       if(l&&l.s===c.s&&c.x-l.x1<0.5){l.x1=c.x+c.w;l.k+=c.k;l.top=Math.max(l.top,top)}else segs.push({s:c.s,x0:c.x,x1:c.x+c.w,k:c.k,top,z:c.s.sd==='A'?ST-edge:NW-ST+edge})}
     if(labels)for(const s of segs){const sp=lbl([`#${r.rk} · ${r.code} · ${r.inm?'Inm.':r.abc+r.xyz}`,short(r.desc),`${r.sup?'≈':''}${fmt(r.W,2)}×${fmt(r.L,2)} m · ${s.k} pilas · hasta ${r.smx}`],col);
       sp.position.set((s.x0+s.x1-GAP)/2,s.top+0.7,s.z+(s.s.sd==='A'?0.3:-0.3));g.add(sp)}}
+  }
 }
 
 function prod(rows,p,opt,base,dTot){
@@ -719,20 +731,33 @@ function table(ord){
 let SEL=null,DB=null,DL=null;
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const SUPS=['lt','za','zb','zc','la','lb','lc','vf','mg','hep','pen','sst','upv','cv','co','pas','vel','tm','tp','hs','op','w1','w2','w3','w4','dws','ho','marg','walk','wc','zt','mnb','hst','sat','cong'];
-for(const i of SUPS){const l=$(i)?.closest('label');if(l&&!l.querySelector('.sup')){const s=document.createElement('span');s.className='sup';s.textContent='Supuesto';l.insertBefore(s,$(i))}}
+let VAL=new Set();
+for(const i of SUPS){const l=$(i)?.closest('label');if(l&&!l.querySelector('[data-v]')){const s=document.createElement('span');s.setAttribute('role','button');s.tabIndex=0;s.dataset.v=i;s.className='sup';s.title='Tocá para marcarlo como validado (o volver a supuesto)';s.textContent='Supuesto';l.insertBefore(s,$(i))}}
+function vtags(){for(const s of document.querySelectorAll('[data-v]')){const ok=VAL.has(s.dataset.v);s.className=ok?'fix':'sup';s.textContent=ok?'Validado':'Supuesto'}
+  const P=[...P_ALL()],np=P.length,vp=P.filter(c=>OVR[c]&&Object.keys(OVR[c]).length).length,nv=VAL.size,ns=SUPS.length;
+  $('valcount').textContent=`Validados: ${nv} de ${ns} parámetros y ${vp} de ${np} medidas de productos · quedan ${ns-nv+np-vp} como supuesto`}
+// cualquier cambio hecho por una persona en un parámetro supuesto lo marca como validado
+for(const i of SUPS){const el=$(i);if(!el)continue;const mark=e=>{if(e.isTrusted){VAL.add(i);vtags()}};el.addEventListener('change',mark);el.addEventListener('input',mark)}
+document.addEventListener('click',e=>{const s=e.target.closest('[data-v]');if(!s)return;e.preventDefault();const i=s.dataset.v;VAL.has(i)?VAL.delete(i):VAL.add(i);vtags()});
+document.addEventListener('keydown',e=>{const s=e.target.closest?.('[data-v]');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();s.click()}});
+const P_ALL=()=>[...P.map(r=>[r[0],r[1],r[6],r[7],r[8],r[9],r[11]]),...INM.map(r=>[r[0],r[1],r[6],r[7],r[8],r[9],r[11]])].filter(r=>r[5]||hgt(r[1],r[6])[1]).map(r=>r[0]);
 function ovTable(){
   const L=[...P.map(r=>[r[0],r[1],r[6],r[7],r[8],r[9],r[11]]),...INM.map(r=>[r[0],r[1],r[6],r[7],r[8],r[9],r[11]])].filter(r=>r[5]||hgt(r[1],r[6])[1]);
   $('ovt').tBodies[0].innerHTML=L.map(([c,d,Lg,W,S,sup,cat])=>{const o=OVR[c]||{},H=hgt(d,cat);const mb=!(cat==='Colchones'||cat==='Bases'||cat==='Respaldos');
     const inp=(k,v,dis)=>`<input data-c="${esc(c)}" data-k="${k}" type="number" step="${k==='S'?1:0.01}" min="0" value="${o[k]??v}" ${dis?'disabled':''} aria-label="${k} ${esc(c)}">`;
-    return `<tr><td>${esc(c)}</td><td>${esc(d)}</td><td class="n">${inp('W',W)}</td><td class="n">${inp('L',Lg)}</td><td class="n">${inp('H',H[0])}</td><td class="n">${inp('S',S,!mb)}</td><td>${Object.keys(o).length?'<span class="fix">Corregido</span>':'<span class="sup">Supuesto</span>'}</td></tr>`}).join('');
+    return `<tr><td>${esc(c)}</td><td>${esc(d)}</td><td class="n">${inp('W',W)}</td><td class="n">${inp('L',Lg)}</td><td class="n">${inp('H',H[0])}</td><td class="n">${inp('S',S,!mb)}</td><td><button type="button" data-p="${esc(c)}" class="${Object.keys(o).length?'fix':'sup'}" title="Tocá para validar la medida sin cambiarla">${Object.keys(o).length?'Validado':'Supuesto'}</button></td></tr>`}).join('');vtags();
 }
-$('ovt').addEventListener('change',e=>{const i=e.target.closest('input[data-c]');if(!i)return;const c=i.dataset.c,k=i.dataset.k,v=+i.value;(OVR[c]??={});if(v>0)OVR[c][k]=v;else delete OVR[c][k];if(!Object.keys(OVR[c]).length)delete OVR[c];i.closest('tr').lastElementChild.innerHTML=OVR[c]?'<span class="fix">Corregido</span>':'<span class="sup">Supuesto</span>';run()});
+$('ovt').addEventListener('change',e=>{const i=e.target.closest('input[data-c]');if(!i)return;const c=i.dataset.c,k=i.dataset.k,v=+i.value;(OVR[c]??={});if(v>0)OVR[c][k]=v;else delete OVR[c][k];if(!Object.keys(OVR[c]).length)delete OVR[c];ovTable();run()});
+$('ovt').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const c=b.dataset.p;if(OVR[c]&&Object.keys(OVR[c]).length)delete OVR[c];else OVR[c]={ok:1};ovTable();run()});
 ovTable();
-const applyCfg=c=>{if(!c)return;for(const i of ids)if(c.p?.[i]!=null&&$(i))$(i).value=c.p[i];OVR=c.ovr||{};ovTable()};
-{const c=LS.get('slot_cfg');if(c){applyCfg(c);setTimeout(()=>$('cfgmsg').textContent=`Supuestos grabados el ${new Date(c.fecha).toLocaleString('es-AR')}`,0)}}
-$('savecfg').onclick=async()=>{const c={p:params(),ovr:OVR,fecha:new Date().toISOString()};const ok=LS.set('slot_cfg',c);let cl=false;
+const applyCfg=c=>{if(!c)return;for(const i of ids)if(c.p?.[i]!=null&&$(i))$(i).value=c.p[i];OVR=c.ovr||{};VAL=new Set(c.val||[]);ovTable()};
+const fh=f=>new Date(f).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const showLast=f=>{const s=f?`Última grabación: ${fh(f)}`:'Todavía no se grabó';$('lastsave').textContent=s;$('cfglast').textContent=f?' · '+s:''};
+{const c=LS.get('slot_cfg');if(c)applyCfg(c);showLast(c?.fecha)}
+const saveCfg=async()=>{const c={p:params(),ovr:OVR,val:[...VAL],fecha:new Date().toISOString()};const ok=LS.set('slot_cfg',c);let cl=false;
   if(DB){try{await DB.doc('config/actual').set(c);cl=true}catch(e){}}
-  msg('cfgmsg',ok||cl?`Grabado: así abre la página la próxima vez${cl?' (para todos los que la abran acá)':' en esta computadora'}.`:'No se pudo grabar.')};
+  const m=ok||cl?`Grabados todos los parámetros, supuestos y medidas corregidas: así abre la página la próxima vez${cl?' (para todos los que la abran acá)':' en esta computadora'}.`:'No se pudo grabar.';if(ok||cl)showLast(c.fecha);msg('cfgmsg',m);msg('savemsg',m)};
+$('savecfg').onclick=saveCfg;$('saveall').onclick=saveCfg;
 async function saveFile(name,data,mime){
   if(DL){await DL.save({filename:name,data});return}
   const b=new Blob([data],{type:mime}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
@@ -742,11 +767,12 @@ $('v3view').addEventListener('change',()=>{show3d().then(()=>camAt('a'))});$('v3
 $('v3a').onclick=()=>camAt('a');$('v3b').onclick=()=>camAt('b');$('v3c').onclick=()=>camAt('c');
 addEventListener('hashchange',tab);tab();
 // comentarios
-const paramsHtml=e=>'<ul>'+ids.map(i=>{const l=$(i).closest('label'),nm=l?[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():i,val=$(i).selectedOptions?$(i).selectedOptions[0].textContent:$(i).value;return `<li>${e(nm)}: ${e(val)}${SUPS.includes(i)?' (supuesto)':''}</li>`}).join('')+'</ul>'+(Object.keys(OVR).length?'<p>Medidas corregidas: '+Object.entries(OVR).map(([c,o])=>e(c)+' '+Object.entries(o).map(([k,v])=>({W:'ancho',L:'largo',H:'alto',S:'apilado'}[k])+' '+v).join(', ')).join('; ')+'</p>':'');
+const paramsHtml=e=>'<ul>'+ids.map(i=>{const l=$(i).closest('label'),nm=l?[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():i,val=$(i).selectedOptions?$(i).selectedOptions[0].textContent:$(i).value;return `<li>${e(nm)}: ${e(val)}${SUPS.includes(i)?(VAL.has(i)?' (validado)':' (supuesto)'):''}</li>`}).join('')+'</ul>'+(Object.keys(OVR).length?'<p>Medidas validadas: '+Object.entries(OVR).map(([c,o])=>e(c)+' '+(Object.entries(o).filter(([k])=>k!=='ok').map(([k,v])=>({W:'ancho',L:'largo',H:'alto',S:'apilado'}[k])+' '+v).join(', ')||'sin cambios')).join('; ')+'</p><p>'+e($('valcount').textContent)+'</p>':'');
 const stamp=()=>{const d=new Date(),z=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`};
-const cmsg=s=>msg('cmsg',s);
+const cmsg=s=>{msg('cmsg',s);msg('cmsg2',s)};
 function ccount(){const w=($('ctext').value.match(/\S+/g)||[]).length;$('ccount').textContent=`${fmt(w)} palabras · unas ${fmt(Math.max(1,Math.ceil(w/450)))} de 6 páginas`}
-{const c=LS.get('slot_comentarios');if(c){$('ctext').value=c.texto||'';$('cname').value=c.nombre||'';setTimeout(()=>$('cmsg').textContent=c.fecha?`Última grabación: ${new Date(c.fecha).toLocaleString('es-AR')}`:'',0)}ccount()}
+const cLast=f=>{const s=f?`Última grabación: ${fh(f)}`:'Todavía no se grabó';$('clast').textContent=s;$('clast2').textContent=f?' · '+s:''};
+{const c=LS.get('slot_comentarios');if(c){$('ctext').value=c.texto||'';$('cname').value=c.nombre||''}cLast(c?.fecha);ccount()}
 let ct;$('ctext').addEventListener('input',()=>{ccount();clearTimeout(ct);ct=setTimeout(()=>{LS.set('slot_borrador',{texto:$('ctext').value,nombre:$('cname').value})},800)});
 $('ctpl').onclick=()=>{const g=['LO QUE ESTÁ BIEN','','','LO QUE ESTÁ MAL O NO COINCIDE CON EL DEPÓSITO REAL','','','LO QUE NO SE ENTIENDE','','','DATOS A CORREGIR (medidas, alturas, entrepiso, personas, camiones)','','','PRODUCTOS QUE SE VENDEN JUNTOS','','','OTRAS IDEAS',''].join('\n');const x=$('ctext');x.value=(x.value?x.value+'\n\n':'')+g;ccount();x.focus()};
 function clog(){const L=(LS.get('slot_bitacora')||[]).slice().reverse();const ol=$('clog');ol.textContent='';
@@ -756,13 +782,14 @@ function clog(){const L=(LS.get('slot_bitacora')||[]).slice().reverse();const ol
 clog();
 $('csave').onclick=async()=>{const v={texto:$('ctext').value,nombre:$('cname').value.trim(),fecha:new Date().toISOString()};
   const B=LS.get('slot_bitacora')||[];if(v.texto.trim()&&(!B.length||B[B.length-1].texto!==v.texto)){B.push(v);LS.set('slot_bitacora',B)}clog();
-  const ok=LS.set('slot_comentarios',v);let cloud=false;
+  const ok=LS.set('slot_comentarios',v);let cloud=false;if(ok)cLast(v.fecha);
   if(DB){try{await DB.doc('comentarios/c'+Date.now()).set(v);cloud=true}catch(e){}}
   cmsg(ok||cloud?`Grabado ${new Date().toLocaleString('es-AR')}${cloud?' (también en la página)':' en esta computadora'}. Para enviarlo, tocá Descargar en Word.`:'No se pudo grabar: descargalo en Word para no perderlo.')};
 $('cdoc').onclick=async()=>{const e=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const nom=$('cname').value.trim(),body=$('ctext').value.split('\n').map(l=>l.trim()===''?'<p>&nbsp;</p>':(/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ]{7,}/.test(l.trim())?`<h2>${e(l)}</h2>`:`<p>${e(l)}</p>`)).join('');
   const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Comentarios slotting</title><style>body{font-family:Calibri,Arial;font-size:12pt}h1{font-size:16pt}h2{font-size:13pt}</style></head><body><h1>Comentarios sobre el slotting del depósito Picca Hogar</h1><p>${nom?'De: '+e(nom)+' · ':''}${new Date().toLocaleString('es-AR')}</p>${body}${(()=>{const B=(LS.get('slot_bitacora')||[]).slice().reverse();return B.length>1?'<h2>Bitácora de entradas grabadas</h2>'+B.map(x=>`<h3>${e(new Date(x.fecha).toLocaleString('es-AR'))}${x.nombre?' · '+e(x.nombre):''}</h3>`+x.texto.split('\n').map(l=>`<p>${l.trim()?e(l):'&nbsp;'}</p>`).join('')).join(''):''})()}<h2>Anexo: parámetros con los que se hizo la revisión</h2>${paramsHtml(e)}</body></html>`;
   try{await saveFile(`comentarios_slotting_${stamp()}.doc`,'\ufeff'+html,'application/msword');cmsg('Archivo Word descargado: mandalo por WhatsApp o mail.')}catch(err){cmsg('La descarga no se completó; probá Copiar todo.')}};
+$('csave2').onclick=()=>$('csave').click();
 $('ccopy').onclick=async()=>{try{await navigator.clipboard.writeText(($('cname').value.trim()?'De: '+$('cname').value.trim()+'\n\n':'')+$('ctext').value);cmsg('Texto copiado: pegalo en WhatsApp o en un mail.')}catch(e){cmsg('No se pudo copiar: seleccioná el texto y copialo a mano.')}};
 const params=()=>{const p={};for(const i of ids)p[i]=$(i).value;return p};
 const msg=(id,s)=>{$(id).textContent=s;clearTimeout(window['_m'+id]);window['_m'+id]=setTimeout(()=>$(id).textContent='',5000)};
@@ -772,22 +799,22 @@ function renderSaved(docs){
   if(!L.length){const li=document.createElement('li');li.textContent='Todavía no hay escenarios guardados.';ul.append(li);return}
   for(const x of L){const li=document.createElement('li'),s=document.createElement('span'),b1=document.createElement('button'),b2=document.createElement('button');
     s.textContent=`${x.nombre||'Sin nombre'} · ${x.resumen||''}`;b1.textContent='Cargar';b2.textContent='Borrar';b2.className='alt';
-    b1.onclick=()=>{for(const i of ids)if(x.p[i]!=null&&$(i))$(i).value=x.p[i];OVR=x.ovr||{};ovTable();run();msg('smsg',`Escenario "${x.nombre}" cargado.`)};
+    b1.onclick=()=>{for(const i of ids)if(x.p[i]!=null&&$(i))$(i).value=x.p[i];OVR=x.ovr||{};VAL=new Set(x.val||[]);ovTable();run();msg('smsg',`Escenario "${x.nombre}" cargado.`)};
     b2.onclick=async()=>{if(!DB){window._delLocal?.(x.id);return}try{await DB.doc('escenarios/'+x.id).delete()}catch(e){msg('smsg','No se pudo borrar.')}};
     li.append(s,b1,b2);ul.append(li)}
 }
 const localScen=()=>{$('savebox').hidden=false;const L=()=>LS.get('slot_escenarios')||[];const show=()=>renderSaved(L().map(x=>({data:()=>x})));
   window._delLocal=id=>{LS.set('slot_escenarios',L().filter(x=>x.id!==id));show()};show();
   $('save').onclick=()=>{const nombre=$('sn').value.trim()||('Escenario '+new Date().toLocaleString('es-AR')),id='e'+Date.now(),k=[...$('kpis').querySelectorAll('div')].map(d=>d.textContent);
-    LS.set('slot_escenarios',[...L(),{id,nombre,p:params(),ovr:OVR,creado:new Date().toISOString(),resumen:`venta ${(+$('g').value>0?'+':'')+$('g').value}% · ${$('prod').querySelector('b')?.textContent||''} por camión · ${k[0]||''}`}]);$('sn').value='';show();msg('smsg',`Guardado en esta computadora: ${nombre}.`)}};
+    LS.set('slot_escenarios',[...L(),{id,nombre,p:params(),ovr:OVR,val:[...VAL],creado:new Date().toISOString(),resumen:`venta ${(+$('g').value>0?'+':'')+$('g').value}% · ${$('prod').querySelector('b')?.textContent||''} por camión · ${k[0]||''}`}]);$('sn').value='';show();msg('smsg',`Guardado en esta computadora: ${nombre}.`)}};
 const toDB=setTimeout(()=>{if(!DB)localScen()},4000);
 (async()=>{try{DB=await window.claude?.use?.('db')}catch(e){DB=null}
   if(!DB){clearTimeout(toDB);localScen();return}clearTimeout(toDB);$('savebox').hidden=false;
-  try{const s=await DB.doc('config/actual').get();if(s.exists){const c=s.data(),l=LS.get('slot_cfg');if(!l||(c.fecha||'')>(l.fecha||'')){applyCfg(c);run();$('cfgmsg').textContent=`Supuestos grabados el ${new Date(c.fecha).toLocaleString('es-AR')}`}}}catch(e){}
+  try{const s=await DB.doc('config/actual').get();if(s.exists){const c=s.data(),l=LS.get('slot_cfg');if(!l||(c.fecha||'')>(l.fecha||'')){applyCfg(c);run();showLast(c.fecha)}}}catch(e){}
   try{DB.collection('escenarios').onSnapshot(s=>renderSaved(s.docs),()=>msg('smsg','No se pudieron leer los escenarios guardados.'))}catch(e){}
   $('save').onclick=async()=>{const nombre=$('sn').value.trim()||('Escenario '+new Date().toLocaleString('es-AR'));const id='e'+Date.now();
     const k=[...$('kpis').querySelectorAll('div')].map(d=>d.textContent);
-    try{await DB.doc('escenarios/'+id).set({id,nombre,p:params(),ovr:OVR,creado:new Date().toISOString(),resumen:`venta ${(+$('g').value>0?'+':'')+$('g').value}% · ${$('prod').querySelector('b')?.textContent||''} por camión · ${k[0]||''}`});$('sn').value='';msg('smsg',`Guardado: ${nombre}.`)}catch(e){msg('smsg','No se pudo guardar el escenario.')}};
+    try{await DB.doc('escenarios/'+id).set({id,nombre,p:params(),ovr:OVR,val:[...VAL],creado:new Date().toISOString(),resumen:`venta ${(+$('g').value>0?'+':'')+$('g').value}% · ${$('prod').querySelector('b')?.textContent||''} por camión · ${k[0]||''}`});$('sn').value='';msg('smsg',`Guardado: ${nombre}.`)}catch(e){msg('smsg','No se pudo guardar el escenario.')}};
 })();
 $('dlbox').hidden=false;
 (async()=>{try{DL=await window.claude?.use?.('downloads')}catch(e){DL=null}})();
@@ -798,7 +825,7 @@ $('dlbox').hidden=false;
     const rows=o.map(r=>[r.rk,r.code,r.desc,r.abc+r.xyz,REVT[r.abc],n(r.d.toFixed(1)),Math.round(r.d*30),n(r.cada.toFixed(1)),n(r.W),n(r.L),n(r.H),r.ss,r.rop,r.lote,r.smax,r.sfis,r.sprom,r.pilas,locs(r),where(r),Math.round(r.dist||0),r.anual,n((r.km||0).toFixed(1))]);
     const csv='﻿'+[H,...rows].map(a=>a.map(v=>{v=String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
     try{await saveFile(`slotting_sku_venta_${$('g').value}.csv`,csv,'text/csv');msg('dmsg','Descarga lista.')}catch(e){msg('dmsg','La descarga no se completó.')}};
-  $('dlres').onclick=async()=>{const p=params(),txt=['Slotting depósito Picca Hogar · resumen del escenario','',$('lead').textContent,'',$('swt').textContent,'','Indicadores:',...[...$('kpis').querySelectorAll('div')].map(d=>'- '+d.querySelector('b').textContent+' '+d.querySelector('span').textContent),'','Productividad:',...[...$('prod').querySelectorAll('div')].map(d=>'- '+d.querySelector('b').textContent+' '+d.querySelector('span').textContent),'',$('bari').textContent,'','Parámetros:',...ids.map(i=>{const l=$(i).closest('label');return '- '+(l?[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():i)+(SUPS.includes(i)?' (supuesto)':'')+': '+($(i).selectedOptions?$(i).selectedOptions[0].textContent:$(i).value)})].join('\r\n');
+  $('dlres').onclick=async()=>{const p=params(),txt=['Slotting depósito Picca Hogar · resumen del escenario','',$('lead').textContent,'',$('swt').textContent,'','Indicadores:',...[...$('kpis').querySelectorAll('div')].map(d=>'- '+d.querySelector('b').textContent+' '+d.querySelector('span').textContent),'','Productividad:',...[...$('prod').querySelectorAll('div')].map(d=>'- '+d.querySelector('b').textContent+' '+d.querySelector('span').textContent),'',$('bari').textContent,'','Parámetros:',...ids.map(i=>{const l=$(i).closest('label');return '- '+(l?[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():i)+(SUPS.includes(i)?(VAL.has(i)?' (validado)':' (supuesto)'):'')+': '+($(i).selectedOptions?$(i).selectedOptions[0].textContent:$(i).value)})].join('\r\n');
     try{await saveFile(`resumen_escenario_venta_${$('g').value}.txt`,txt,'text/plain');msg('dmsg','Descarga lista.')}catch(e){msg('dmsg','La descarga no se completó.')}};
 }
 const UEV=1.4*1.9*.26;
@@ -894,7 +921,7 @@ $('maps').addEventListener('click',e=>{const el=e.target.closest('.cell');if(!el
 $('tbl').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;SEL=tr.dataset.c;showSel();$('info').scrollIntoView({block:'nearest',behavior:'smooth'})});
 for(const i of ids)$(i).addEventListener('change',run);
 for(const i of ids)$(i).addEventListener('input',()=>{clearTimeout(window._t);window._t=setTimeout(run,250)});
-$('reset').addEventListener('click',()=>{for(const i of ids)$(i).value=DEF[i];OVR={};ovTable();run()});
+$('reset').addEventListener('click',()=>{for(const i of ids)$(i).value=DEF[i];OVR={};VAL=new Set();ovTable();run()});
 run();
 }
 </script>

@@ -42,7 +42,7 @@ h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(22px,2.6vw,30px);margin-b
 .tabs a{padding:10px 16px;min-height:44px;font-weight:600;text-decoration:none;color:var(--mute);border:2px solid transparent;border-bottom:0;margin-bottom:-2px}
 .tabs a[aria-selected=true]{color:var(--ink);border-color:var(--ink);background:var(--bg)}
 </style>
-<nav class="tabs" role="tablist"><a href="#slotting" id="t-slot" role="tab" aria-selected="true">Slotting y gemelo digital</a><a href="#vista3d" id="t-3d" role="tab" aria-selected="false">Vista 3D</a><a href="#comentarios" id="t-com" role="tab" aria-selected="false">Comentarios del dueño</a></nav>
+<nav class="tabs" role="tablist"><a href="#slotting" id="t-slot" role="tab" aria-selected="true">Slotting y gemelo digital</a><a href="#ubicaciones" id="t-wms" role="tab" aria-selected="false">Ubicaciones (WMS)</a><a href="#vista3d" id="t-3d" role="tab" aria-selected="false">Vista 3D</a><a href="#comentarios" id="t-com" role="tab" aria-selected="false">Comentarios del dueño</a></nav>
 <style>
 .savebar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px max(4vw,16px);background:#0b2a5b;color:#fff}
 .savebar button{background:#fff;color:#0b2a5b;border-color:#fff;font-size:16px;padding:8px 22px}
@@ -203,7 +203,7 @@ tr.hl td{background:var(--panel)}
   <p style="margin-top:0;max-width:80ch">Para productos voluminosos apilados a piso, que salen de a una unidad y se cargan directo al camión que entra por la calle central, el sistema que menos recorrido y mano de obra pide es el picking por ola: se arma una lista por camión (hoja de ruta), no por pedido, y se recorre una sola vez.</p>
   <ol class="steps">
     <li><b>Cerrar la ola por camión.</b> Todos los pedidos de una hoja de ruta se juntan en una sola lista, agrupada por SKU: si 6 clientes piden la Base Premium 140×190, se sacan las 6 juntas de la misma pila.</li>
-    <li><b>Ordenar la lista por código de ubicación</b> (N1-PB-A-05 = nave 1, planta baja, lado A, metro 5). Se recorre la calle del portón hacia el fondo tomando los dos lados en la misma pasada; la tabla de abajo ya trae el código de cada SKU.</li>
+    <li><b>Ordenar la lista por código de ubicación</b> (N1-PB-I-M03-C05 = nave 1, planta baja, lado izquierdo, módulo 3 entre pórticos, columna 5; ver la pestaña Ubicaciones). Se recorre la calle del portón hacia el fondo tomando los dos lados en la misma pasada; la tabla de abajo ya trae el código de cada SKU.</li>
     <li><b>Cargar en orden inverso al reparto.</b> Lo del último cliente entra primero al camión. La lista se imprime agrupada por parada para que el que estiba sepa qué va adelante.</li>
     <li><b>Preparar la ola en el área de preparación.</b> Antes de que llegue el camión, los operarios llevan la demanda del día al área de preparación de 11,6 × 4,5 m junto al portón (lado A), armada por parada. El camión carga desde ahí: recorre unos metros por unidad y no espera.</li>
     <li><b>Recibir en el área de descarga.</b> El camión de fábrica descarga en el área de 11,6 × 4,5 m del lado B; se controla contra la orden y se distribuye a las pilas por el fondo de cada bloque.</li>
@@ -262,6 +262,80 @@ tr.hl td{background:var(--panel)}
 .cst{font-size:14px;color:var(--mute)}
 .clog{padding-left:20px}.clog li{margin-bottom:8px}.clog details{background:var(--panel);padding:8px 10px}.clog pre{white-space:pre-wrap;font:15px/1.5 Georgia,serif;margin:8px 0 0}
 </style>
+<section id="tab-wms" hidden>
+<div class="savebar"><span class="ls">Ubicaciones generadas por el slotting</span><span class="sm" id="wstamp"></span></div>
+<style>
+.anat{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 6px;font:700 clamp(20px,3vw,30px)/1 "Inter Tight",sans-serif}
+.anat span{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px;border:2px solid var(--ink);background:var(--card)}
+.anat small{font:500 12px/1.2 Inter,sans-serif;color:var(--mute);text-align:center;max-width:12ch}
+.anat i{font-style:normal;color:var(--mute);align-self:center;padding:0 2px}
+.wf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.wf input,.wf select{font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+#wprod td,#wpos td,#wsumt td{vertical-align:top}#wprod td.cd,#wpos td.cd{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;white-space:nowrap}
+#wprod tr.off td{color:var(--mute)}.wn{font-size:13px;color:var(--mute)}
+#tab-wms th[title]{cursor:help;text-decoration:underline dotted}
+.gl{margin-top:10px}.gl summary{cursor:pointer;font:700 18px "Inter Tight",sans-serif;padding:10px 0;min-height:44px}
+.gl table td:first-child{font-weight:700;width:26%;min-width:160px}
+.plain{max-width:78ch}.plain p{margin:0 0 10px}
+</style>
+<div class="band"><div class="wrap">
+  <h2>Codificación de ubicaciones del depósito</h2>
+  <p class="lead" id="wlead"></p>
+  <p class="src" style="margin-top:8px">Pasá el mouse sobre el título de cualquier columna para ver qué significa. Al final de la página está el glosario completo.</p>
+
+  <h2 style="margin-top:28px">1. Cómo se lee el código</h2>
+  <div class="anat" aria-label="Estructura del código de ubicación"><span>N1<small>Nave</small></span><i>-</i><span>PB<small>Nivel</small></span><i>-</i><span>I<small>Lado</small></span><i>-</i><span>M03<small>Módulo entre pórticos</small></span><i>-</i><span>C05<small>Columna (frente de pilas)</small></span><i>-</i><span>F2<small>Fila en profundidad</small></span><i>-</i><span>X152<small>Metros desde el portón (en decímetros)</small></span><i>-</i><span>Y047<small>Metros desde la pared izquierda (en decímetros)</small></span></div>
+  <div class="plain">
+  <p>El código es como una dirección postal: va de lo más grande a lo más chico. Primero la nave, después el piso, después de qué mano, después en qué tramo de la nave, después qué columna de pilas dentro del tramo y qué pila de esa columna. Al final lleva las coordenadas X e Y del centro de la pila, como el punto exacto en un mapa.</p>
+  <p><b>Ejemplo:</b> <b>N1-PB-I-M03-C05-F2-X152-Y047</b> se lee así: nave 1, planta baja, mano izquierda entrando por el portón, tercer tramo entre columnas de la estructura (de 12,46 a 18,69 m del portón), quinta columna de pilas de ese tramo contando desde el portón, segunda pila contando desde la calle hacia la pared, y el centro de esa pila está a 15,2 m del portón y a 4,7 m de la pared izquierda.</p>
+  <p><b>Las coordenadas van en decímetros y siempre con tres cifras</b> (X152 = 15,2 m; Y047 = 4,7 m), para que el código no tenga comas y todos tengan el mismo largo. La precisión es de 10 cm, mucho menos que el tamaño de cualquier pila, así que alcanza para ubicarla.</p>
+  <p><b>Código corto.</b> Las primeras seis partes (N1-PB-I-M03-C05-F2) ya alcanzan para encontrar la pila caminando por el depósito; la X y la Y agregan el punto exacto en el plano. Por eso las tablas muestran también el código corto, que es el que se usa para nombrar tramos de columnas (por ejemplo "N1-PB-I-M03-C01 a M04-C03").</p>
+  <p><b>En la etiqueta o el código de barras</b> va el código completo sin guiones (N1PBIM03C05F2X152Y047), porque los guiones a veces se leen mal con los lectores.</p>
+  </div>
+  <div class="scroll"><table class="stack" style="margin-top:6px"><thead><tr><th>Parte</th><th>Valores</th><th>Qué quiere decir</th><th>Cómo se encuentra en el depósito</th></tr></thead><tbody>
+    <tr><td><b>Nave</b></td><td>N1 · N2</td><td>Cuál de las dos naves del plano (cada una de 20 × 50 m).</td><td>Cartel en el portón de cada nave.</td></tr>
+    <tr><td><b>Nivel</b></td><td>PB · EP</td><td>PB es la planta baja, el piso de la nave. EP es el entrepiso, el piso de arriba que está sobre las franjas laterales.</td><td>Al entrepiso se sube por el acceso del frente.</td></tr>
+    <tr><td><b>Lado</b></td><td>I · D</td><td>De qué mano está, parado en el portón y mirando hacia el fondo. I es izquierda (en el plano se llama lado A; ahí está el área de preparación de carga). D es derecha (lado B; ahí está el área de descarga).</td><td>La calle central divide los dos lados.</td></tr>
+    <tr><td><b>Módulo</b></td><td>M01 a M08</td><td>Tramo de la nave entre dos pórticos (las columnas de la estructura), que están cada 6,23 m. M01 va de 0 a 6,23 m del portón, M02 de 6,23 a 12,46 m, y así hasta M08, que va de 43,61 m al muro del fondo.</td><td>Contando columnas de la estructura desde el portón, sin medir. Conviene pintar o colgar el número del módulo en cada columna. En planta baja los primeros <span id="wzl">12</span> m son las áreas de preparación y descarga, por eso las pilas empiezan dentro de M02.</td></tr>
+    <tr><td><b>Columna</b></td><td>C01, C02…</td><td>Cada hilera de pilas que va de la calle hacia la pared, dentro del módulo. Se numeran desde el portón hacia el fondo, empezando de nuevo en C01 en cada módulo. Una columna tiene el ancho del producto más 10 cm y es siempre de un solo producto.</td><td>Etiqueta en el piso, del lado de la calle. Entre dos productos distintos queda un paso de <span id="wpas">60</span> cm para caminar.</td></tr>
+    <tr><td><b>Fila</b></td><td>F1, F2…</td><td>Qué pila de la columna, contando desde la calle (o desde el pasillo del entrepiso) hacia la pared. F1 es la de adelante, la que se ve desde la calle.</td><td>Se saca siempre de F1 y se repone por detrás, así lo más viejo sale primero.</td></tr>
+    <tr><td><b>X</b></td><td>X000 a X500</td><td>Distancia desde el muro del portón hasta el centro de la pila, en decímetros: X152 = 15,2 m. Dice cuánto hay que caminar.</td><td>Midiendo desde el portón hacia el fondo; los módulos ayudan: M03 va de X125 a X187.</td></tr>
+    <tr><td><b>Y</b></td><td>Y000 a Y200</td><td>Distancia desde la pared izquierda hasta el centro de la pila, en decímetros: Y047 = 4,7 m. Del lado izquierdo va de Y000 a Y067, del lado derecho de Y133 a Y200.</td><td>Midiendo desde la pared izquierda (lado A) hacia la derecha.</td></tr>
+    <tr><td><b>Posición</b></td><td>código completo</td><td>Una posición es una pila: un lugar en el piso con un solo producto apilado. Sin la fila ni las coordenadas (N1-PB-I-M03-C05), el código nombra la columna entera.</td><td>—</td></tr>
+  </tbody></table></div>
+
+  <h2 style="margin-top:32px">2. Coordenadas X, Y de cada pila</h2>
+  <div class="plain">
+  <p>Además del código, cada pila tiene su punto en el plano, en metros, como en un mapa. Cada nave tiene su propio origen (el punto 0; 0): la esquina del muro del portón con la pared del lado izquierdo.</p>
+  <p><b>X</b> son los metros desde el muro del portón hacia el fondo (de 0 a 50). Dice cuánto hay que caminar o andar con el carro: es la que más pesa en la productividad.</p>
+  <p><b>Y</b> son los metros desde la pared izquierda hacia la pared derecha (de 0 a 20). La calle central está entre <span id="wyc">6,67 y 13,33</span> m. Las pilas del lado izquierdo tienen Y menor que 6,67 y las del lado derecho, mayor que 13,33. Cuanto más cerca de la calle, más a mano.</p>
+  <p><b>Planta baja y entrepiso usan las mismas X e Y</b>, como si se mirara el plano desde arriba: el entrepiso está justo encima de las franjas laterales. Lo que los distingue es el nivel (PB o EP) del código. No se agrega una altura Z en metros porque el plano no da el espesor de la losa del entrepiso; la altura de cada pila sí figura en la tabla.</p>
+  <p><b>¿Hace falta la Y si todo es a piso?</b> Sí. Con almacenaje a piso no hay estanterías ni niveles de altura que ubicar, pero el depósito sigue siendo un plano de dos dimensiones: con la X sola, una pila del lado izquierdo y otra del lado derecho a 20 m del portón tendrían la misma ubicación, y tampoco se distinguiría la pila de adelante (F1) de la de atrás (F3). La X mide el recorrido y la Y dice de qué lado y a qué profundidad está. Las dos juntas sirven para dibujar el plano, para guiar a alguien nuevo y, si algún día se usa un sistema de localización o un autoelevador con pantalla, para cargar el mapa tal cual.</p>
+  <p><b>Las coordenadas van al final del código</b> (por ejemplo N1-PB-I-M03-C05-F2-X152-Y047) y también en columnas propias de X e Y en metros, para filtrar u ordenar en Excel. Son las del centro de la pila. Si un reslotting mueve la pila, cambian junto con el resto del código.</p>
+  </div>
+  <div id="wcoord" class="scroll"></div>
+  <p class="src">Todo sale del slotting: si cambia un parámetro, una medida o el escenario de venta en la pestaña Slotting, se vuelven a calcular el stock, las pilas, el lugar, los códigos y las coordenadas. Para operar, conviene aprobar una versión, imprimir las etiquetas y dejarla fija hasta el próximo reslotting (por ejemplo, cada tres meses), así el personal no ve cambiar las ubicaciones todos los días.</p>
+
+  <h2 style="margin-top:32px">3. Ocupación por nave, nivel y lado</h2>
+  <p class="src" style="margin-top:0">Cuánto lugar queda en cada una de las 8 franjas de pilas (2 naves × 2 niveles × 2 lados).</p>
+  <div class="scroll"><table id="wsumt" class="stack"><thead><tr></tr></thead><tbody></tbody></table></div>
+
+  <h2 style="margin-top:32px">4. Maestro de ubicaciones por producto</h2>
+  <p class="src" style="margin-top:0">Una fila por producto: dónde está, cuánto lugar ocupa y qué cantidades hay que controlar. Si un producto ocupa más de una franja, las columnas de nave, lado, módulos y coordenadas son las del bloque donde tiene más unidades; la columna "Todas sus ubicaciones" las muestra todas.</p>
+  <div class="row"><label class="wf">Buscar (código, artículo o ubicación)<input id="wq" type="search" placeholder="Ej.: VIGGO, N2-EP, M04"></label><label class="wf">Nave<select id="wnv"><option value="">Todas</option><option value="1">Nave 1</option><option value="2">Nave 2</option></select></label><label class="wf">Nivel<select id="wlv"><option value="">Todos</option><option value="PB">Planta baja</option><option value="EP">Entrepiso</option></select></label><label class="wf">Orden<select id="wor"><option value="rk">Por rotación (# del slotting)</option><option value="cd">Por código de ubicación (recorrido)</option></select></label></div>
+  <div class="row"><button id="wdl1" class="alt" type="button">Descargar maestro por producto (CSV)</button><button id="wdl2" class="alt" type="button">Descargar posiciones para el WMS (CSV)</button><span id="wmsg" class="src" aria-live="polite"></span></div>
+  <p class="wn" id="wcount"></p>
+  <div class="scroll"><table id="wprod" style="min-width:3400px"><thead><tr></tr></thead><tbody></tbody></table></div>
+
+  <h2 style="margin-top:32px">5. Detalle de posiciones (una fila por pila)</h2>
+  <p class="src" style="margin-top:0">Es la lista de todos los lugares del depósito, uno por pila. Es la tabla que se carga en un WMS como maestro de ubicaciones (en un data warehouse sería la dimensión "ubicación", con el código de posición como clave). Las cantidades corresponden al stock máximo con margen: las pilas se llenan desde F1 hacia la pared.</p>
+  <div class="scroll"><table id="wpos" style="min-width:2300px"><thead><tr></tr></thead><tbody></tbody></table></div>
+
+  <h2 style="margin-top:36px">6. Glosario: qué significa cada columna y cada palabra</h2>
+  <p class="src" style="margin-top:0">Las cifras entre paréntesis son las de los parámetros actuales de la pestaña Slotting y se actualizan solas.</p>
+  <div id="wgl"></div>
+</div></div>
+</section>
 <section id="tab-3d" class="band" hidden><div class="wrap">
   <h2>Vista 3D del almacenaje</h2>
   <p style="margin-top:0;max-width:85ch">Muestra el slotting actual de la <b>nave 1</b> (cartel azul) y la <b>nave 2</b> (cartel verde) en tres dimensiones, juntas o de a una: cada colchón, base o mueble se dibuja como una capa de la pila, con la altura real que permite el plano. Cada producto tiene adelante, del lado de la calle, la misma etiqueta que en el plano. Se actualiza solo cuando cambian los parámetros o el escenario.</p>
@@ -489,7 +563,7 @@ function run(){
   IMP=w0>0?(1-wb/w0)*100:0;
   const {S,lost}=place(rows,+p.pen,ord,true);
   const opt=walk(rows);
-  ord.forEach((r,i)=>r.rk=i+1);
+  ord.forEach((r,i)=>r.rk=i+1);geo(S,ord);
   BAR={};
   for(const r of ord){const tk=r.cols.reduce((a,c)=>a+c.u,0)||1;
     for(const c of r.cols){const w=r.d*c.u/tk,x=c.x+c.w/2,y=c.s.sd==='A'?ST/2:NW-ST/2;
@@ -503,7 +577,7 @@ function run(){
   for(const r of sorted){acc+=r.d;if(acc>=dTot*.8){d80=r.dist;break}}
   const red=base>0?(1-opt/base)*100:0;
   prod(rows,p,opt,base,dTot);draw(S,ord,p);showSel();hcheck(ord);window._S=S;twin(rows,p);
-  D3=true;if(!$('tab-3d').hidden)show3d();
+  D3=true;if(!$('tab-3d').hidden)show3d();WDIRTY=true;wms();
   $('stamp').textContent=`Actualizado: escenario ${(+p.g>0?'+':'')+p.g}% de venta · ${p.nv==='eq'?'naves repartidas':'nave 1 primero'} · ${rows.length} SKU`;
   const avg=rows.reduce((a,r)=>a+r.sprom,0),mx=rows.reduce((a,r)=>a+r.sfis,0),ss=rows.reduce((a,r)=>a+r.ss,0);
   const nA=rows.filter(r=>r.abc==='A').length,nC=rows.filter(r=>r.abc==='C').length;
@@ -637,7 +711,7 @@ function short(d){
 }
 function draw(S,ord,p){
   const mx=Math.max(...ord.map(r=>r.d)),lg=v=>Math.log1p(v)/Math.log1p(mx);
-  const pl=7,pr=1,pt=3.2,pb=3;
+  const pl=7,pr=2.6,pt=3.2,pb=4.6;
   const W=NL+pl+pr,H=NW+pt+pb;
   let html='';
   for(const lv of ['PB','EP']){
@@ -670,7 +744,7 @@ function draw(S,ord,p){
       for(const yy of FRONT)for(const xx of [0,NL])g+=`<rect x="${ox+xx-.13}" y="${oy+yy-.18}" width=".26" height=".36" fill="var(--ink)"/>`;
       if(lv==='PB')for(const q of POSTS)for(const yy of [ST,NW-ST])g+=`<rect x="${ox+q-.15}" y="${oy+yy-.15}" width=".3" height=".3" fill="var(--ink)"><title>Columna del entrepiso</title></rect>`;
       g+=`<text x="${ox-2.6}" y="${oy+NW/2}" font-size="1.2" font-weight="600" text-anchor="middle" fill="var(--red)" transform="rotate(-90 ${ox-2.6} ${oy+NW/2})">${lv==='PB'?'Portón 5,13 m':'Acceso al entrepiso'}</text>`;
-      g+=`<text x="${ox+NL-.4}" y="${oy+1.3}" font-size="1" text-anchor="end" fill="var(--mute)">Lado A</text><text x="${ox+NL-.4}" y="${oy+NW-.5}" font-size="1" text-anchor="end" fill="var(--mute)">Lado B</text>`;
+      for(const [sd,yc] of [["A",ST/2],["B",NW-ST/2]]){const xx=ox+NL+1.65,yy=oy+yc;g+=`<text font-size=".85" text-anchor="middle" fill="var(--ink)" transform="rotate(90 ${xx} ${yy})"><tspan x="${xx}" y="${yy-.25}" font-weight="700">Lado ${sd}</tspan><tspan x="${xx}" y="${yy+.8}">${sd==="A"?"izquierdo (I)":"derecho (D)"}</tspan></text>`}
       // segmentos contiguos por SKU y franja
       for(const r of ord){
         const segs=[];
@@ -701,7 +775,8 @@ function draw(S,ord,p){
         g+=`<rect x="${x}" y="${yy}" width="${w}" height="${h}" fill="var(--aisle)" fill-opacity=".5" stroke="var(--mute)" stroke-width=".12" stroke-dasharray=".5 .4"/>`+(fz>=.3?`<text font-size="${fz}" text-anchor="middle" fill="var(--mute)">${why.map((s,i)=>`<tspan x="${x+w/2}" y="${yy+h/2+fz*.35+(i-(why.length-1)/2)*fz*1.3}" ${i===0?'font-weight="700" fill="var(--ink)"':''}>${esc(s)}</tspan>`).join('')}</text>`:'');}
       {const B=lv==='PB'?BAR[n]:BAR[n+'EP'];
         if(B&&B.w>0){const bx=ox+B.x/B.w,by=oy+B.y/B.w,lab=lv==='PB'?`Baricentro del almacén · nave ${n} · ${fmt(B.x/B.w,1)} m del portón`:`Baricentro del entrepiso · ${fmt(B.x/B.w,1)} m del acceso`;
-          g+=`<g pointer-events="none"><circle cx="${bx}" cy="${by}" r=".62" fill="#ffffff" stroke="#0b2a5b" stroke-width=".42"/><circle cx="${bx}" cy="${by}" r=".14" fill="#0b2a5b"/><text x="${bx-.7}" y="${oy+NW-ST-.6}" text-anchor="start" font-size="1.15" font-weight="700" fill="#0b2a5b" stroke="var(--card)" stroke-width=".35" paint-order="stroke">${lab}</text></g>`}}
+          g+=`<g pointer-events="none"><circle cx="${bx}" cy="${by}" r=".62" fill="#ffffff" stroke="#0b2a5b" stroke-width=".42"/><circle cx="${bx}" cy="${by}" r=".14" fill="#0b2a5b"/><text x="${bx+lab.length*.62>ox+NL?ox+NL-.3:bx-.7}" y="${oy+NW-ST-.6}" text-anchor="${bx+lab.length*.62>ox+NL?'end':'start'}" font-size="1.15" font-weight="700" fill="#0b2a5b" stroke="var(--card)" stroke-width=".35" paint-order="stroke">${lab}</text></g>`}}
+      g+=[...Array(8)].map((_,k)=>{const a=k*BAY,b=k===7?NL:(k+1)*BAY;return `<line x1="${ox+a}" x2="${ox+a}" y1="${oy+NW+2.4}" y2="${oy+NW+3.9}" stroke="var(--ink)" stroke-width=".08"/><text x="${ox+(a+b)/2}" y="${oy+NW+3.5}" font-size="1" font-weight="700" text-anchor="middle" fill="var(--ink)">M${p2(k+1)}</text>`}).join('')+`<text x="${ox-.4}" y="${oy+NW+3.5}" font-size=".9" text-anchor="end" fill="var(--mute)">Módulo</text>`;
       g+=[0,10,20,30,40,50].map(m=>`<line x1="${ox+m}" x2="${ox+m}" y1="${oy+NW}" y2="${oy+NW+.6}" stroke="var(--mute)" stroke-width=".1"/><text x="${ox+m}" y="${oy+NW+1.9}" font-size="1.1" text-anchor="middle" fill="var(--mute)">${m} m</text>`).join('');
       g+=`<text x="${ox}" y="${oy-1}" font-size="1.5" font-weight="700" fill="var(--ink)">Nave ${n} · ${lv==='PB'?'planta baja':'entrepiso'}</text>`;
       html+=`<div class="map"><div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="min-width:900px" role="img" aria-label="Nave ${n} ${lv}"><defs><pattern id="hatch${lv}${n}" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.2" stroke="var(--line)" stroke-width=".25"/></pattern></defs>${g}</svg></div></div>`;
@@ -710,19 +785,194 @@ function draw(S,ord,p){
   $('maps').innerHTML=html;
   window._ord=ord;
 }
-function locs(r){
-  const g={};
-  for(const c of r.cols){const k=`N${c.s.n}-${c.s.lv}-${c.s.sd}`;(g[k]??=[1e9,0]);g[k][0]=Math.min(g[k][0],c.x);g[k][1]=Math.max(g[k][1],c.x+c.w-GAP)}
-  const z=v=>String(Math.floor(v)).padStart(2,'0');
-  if(!r.pilas)return 'No ocupa lugar';
-  return Object.entries(g).map(([k,[a,b]])=>`${k}-${z(a)}`+(Math.floor(b)>Math.floor(a)?` a ${z(b)}`:'')).join(' · ')||'—';
-}
 function where(r){
   const g={};
   for(const c of r.cols){const k=`Nave ${c.s.n} ${c.s.lv==='PB'?'PB':'entrepiso'} lado ${c.s.sd}`;(g[k]??=[1e9,0]);g[k][0]=Math.min(g[k][0],c.x);g[k][1]=Math.max(g[k][1],c.x+c.w)}
   const t=Object.entries(g).map(([k,[a,b]])=>`${k}, ${fmt(a,1)}–${fmt(b,1)} m`).join('; ');
   if(!r.pilas)return 'Sin venta en los últimos 90 días: en flujo estable no tiene stock';
   return (t||'—')+(r.lost?` · ${r.lost} unidades sin lugar`:'');
+}
+
+
+// ---------- glosario: una sola fuente para los títulos de las tablas, sus ayudas y el glosario
+const GV=()=>({lt:$('lt').value,mg:$('mg').value,stk:$('stk').value,pas:fmt(PASS*100),hpb:fmt(HPB,2),hep:fmt(HEP,2),marg:fmt(MARG*100),zl:fmt(ZL,1).replace(/,0$/,''),la:$('la').value,lb:$('lb').value,lc:$('lc').value,za:$('za').selectedOptions[0].textContent,zb:$('zb').selectedOptions[0].textContent,zc:$('zc').selectedOptions[0].textContent,pen:$('pen').value});
+const GL=v=>({
+ sum:[
+  ['Franja','Cada una de las 8 bandas donde se apilan productos: nave, nivel y lado. N1-PB-I es nave 1, planta baja, lado izquierdo.'],
+  ['Frente disponible (m)',`Largo de la franja que se puede usar para pilas, medido de adelante hacia el fondo. En planta baja empieza a los ${v.zl} m (antes están las áreas de preparación y descarga) y llega al fondo; en el entrepiso son los 50 m.`],
+  ['Frente ocupado (m)',`Largo de la franja que ya usan las pilas, contando los 10 cm entre columnas y el paso de ${v.pas} cm entre productos distintos.`],
+  ['Frente libre (m)','Lo que queda sin usar: disponible menos ocupado. Es lugar para crecer, para temporada alta o para productos nuevos.'],
+  ['Ocupación','Qué parte de la franja está usada: ocupado ÷ disponible.'],
+  ['SKU','Cuántos productos distintos hay en la franja.'],
+  ['Columnas','Cuántas hileras de pilas (de la calle a la pared) hay en la franja.'],
+  ['Posiciones (pilas)','Cuántas pilas hay en la franja. Cada pila es una posición con código propio.'],
+  ['Capacidad (unid.)','Unidades que entrarían si todas las pilas de la franja se llenaran hasta su altura permitida.'],
+  ['A guardar con margen (unid.)',`Unidades que el slotting reservó en la franja: el stock máximo físico de cada producto más el ${v.mg}% de margen de espacio.`]],
+ prod:[
+  ['#','Puesto del producto en el orden del slotting: 1 es el que primero se ubicó (el de más salida por metro de frente), que queda más cerca del portón.'],
+  ['Código de ubicación principal (completo)','Código completo de la primera pila del producto (la de adelante, F1, de su primera columna), con la X y la Y del centro de esa pila al final, en decímetros. Es la dirección a la que se va a buscarlo.'],
+  ['Código corto (sin X, Y)','El mismo código sin las coordenadas. Alcanza para encontrar la pila en el depósito y es el que se usa para nombrar tramos de columnas.'],
+  ['Todas sus ubicaciones (columnas)','Todas las columnas que ocupa, escritas como tramo: "N1-PB-I-M03-C01 a M04-C03" quiere decir desde la columna 1 del módulo 3 hasta la columna 3 del módulo 4, del mismo lado. Si está en dos franjas, aparecen separadas por un punto.'],
+  ['Nave','Nave donde tiene la mayor parte de sus unidades.'],
+  ['Nivel','Planta baja o entrepiso.'],
+  ['Lado','Izquierdo (I, lado A del plano) o derecho (D, lado B), mirando desde el portón hacia el fondo.'],
+  ['Módulos','Tramos entre pórticos que ocupa: M03 a M04 quiere decir que arranca en el módulo 3 y termina en el 4.'],
+  ['X centro (m)','Metros desde el muro del portón hasta el centro del bloque de pilas del producto. Mide cuánto hay que recorrer.'],
+  ['Y centro (m)','Metros desde la pared izquierda hasta el centro del bloque. Menos de 6,67 es lado izquierdo; más de 13,33, lado derecho.'],
+  ['X desde–hasta (m)','Dónde empieza y dónde termina el bloque, medido desde el portón.'],
+  ['Y desde–hasta (m)','Desde dónde hasta dónde va el bloque en el ancho de la nave, medido desde la pared izquierda.'],
+  ['SKU','Código del artículo en el sistema de la empresa.'],
+  ['Artículo','Descripción del artículo tal como viene en el informe de rotación.'],
+  ['Categoría','Familia del producto: colchones, bases, respaldos, blanquería, muebles, etc.'],
+  ['Clase','Dos letras. La primera es cuánto se vende (ABC): A son los que juntos hacen el 80% de las unidades vendidas, B el 15% siguiente y C el 5% restante. La segunda es qué tan seguido se vende (XYZ): X se vende casi todos los días (cada 1,2 días o menos), Y cada 2 días o menos, Z con menos frecuencia. "Inm." es un producto inmovilizado (casi sin venta).'],
+  ['Ancho × largo × alto (m)','Medidas de una unidad. El ancho es lo que ocupa a lo largo de la calle, el largo es lo que ocupa de la calle hacia la pared y el alto es lo que suma a la pila. "≈" quiere decir que la medida es supuesta (no venía en la descripción) y hay que confirmarla en la pestaña Slotting.'],
+  ['Unid. por pila (máx.)',`La mayor cantidad de unidades que se pueden apilar en sus lugares. Es el menor de dos topes: el apilado permitido (${v.stk} para colchones y bases) y lo que entra en la altura libre del plano (${v.hpb} m en planta baja; en el entrepiso ${v.hep} m junto al pasillo, más alto hacia la pared por la pendiente del techo), dejando ${v.marg} cm de margen.`],
+  ['Altura de pila (m)','Altura de la pila más alta del producto: unidades × alto de cada una.'],
+  ['Posiciones (pilas)','Cuántas pilas necesita el producto para guardar su stock máximo con margen. Es el número de lugares que hay que reservarle.'],
+  ['Columnas','Cuántas hileras de pilas ocupa a lo largo de la calle.'],
+  ['Filas de fondo','Cuántas pilas hay en cada hilera, una detrás de otra, de la calle hacia la pared.'],
+  ['Capacidad de sus posiciones (unid.)','Unidades que entran en todas sus pilas llenas hasta la altura permitida. Siempre es igual o mayor a "A guardar con margen".'],
+  ['A guardar con margen (unid.)',`Stock máximo físico más ${v.mg}% de margen de espacio (para recepciones que llegan juntas o un pedido algo más grande). Con este número se calcularon las pilas.`],
+  ['Unid./día','Unidades que se venden por día en promedio, según el informe de rotación y el escenario de venta elegido.'],
+  ['Revisión',`Cada cuánto se revisa el stock y se pide: diaria para la clase A, semanal para la B y quincenal para la C y los inmovilizados.`],
+  ['Stock de seguridad',`Colchón para cubrir los días en que se vende más de lo normal mientras llega la mercadería. Sale de la variabilidad de la venta, del plazo del fabricante (${v.lt} días) más la revisión, y del nivel de servicio (${v.za} para A, ${v.zb} para B, ${v.zc} para C: el porcentaje de veces que no debería faltar). Si el stock baja de este número, hay riesgo de quedarse sin producto.`],
+  ['Stock mínimo (punto de pedido)','Cuando el stock que hay más lo que ya está pedido llega a este número, hay que hacer un pedido. Es la venta de los días que tarda en llegar (plazo + revisión) más el stock de seguridad.'],
+  ['Lote',`Cuánto se pide cada vez: la venta de ${v.la} días para A, ${v.lb} para B y ${v.lc} para C.`],
+  ['Stock máximo (pedir hasta)','Hasta dónde se pide: mínimo + lote. Cuenta lo que hay en el depósito más lo que está en camino.'],
+  ['Stock máx. físico','Lo máximo que debería haber en el depósito al mismo tiempo, justo después de recibir un pedido: stock de seguridad + lote + venta de un período de revisión. Es el número que define el espacio.'],
+  ['Stock promedio','Lo que habrá en el depósito en un día cualquiera, en promedio.'],
+  ['En pilas llenas: seg. / mín. / máx. físico','Los tres números anteriores pasados a pilas llenas, para controlar a ojo contando pilas. Por ejemplo "2,0 / 6,5 / 9,0": con menos de 2 pilas llenas está por debajo del stock de seguridad (alarma), con menos de 6,5 hay que pedir, y más de 9 es sobrestock.'],
+  ['Dist. al portón (m)',`Distancia promedio que se recorre desde el portón hasta las unidades del producto, en metros. En el entrepiso se suman ${v.pen} m equivalentes por el esfuerzo de subir y bajar.`],
+  ['Observaciones','Avisos sobre el producto: medidas supuestas, inmovilizados, productos repartidos en dos lugares o unidades que no entran.']],
+ pos:[
+  ['Código de posición (completo)','Dirección completa de una pila: nave, nivel, lado, módulo, columna, fila y, al final, la X y la Y del centro de la pila en decímetros (X152 = 15,2 m).'],
+  ['Etiqueta (sin guiones)','El código completo sin guiones, para imprimir la etiqueta o el código de barras.'],
+  ['Código corto (sin X, Y)','El código sin las coordenadas: nave, nivel, lado, módulo, columna y fila.'],
+  ['SKU','Código del artículo.'],['Artículo','Descripción del artículo.'],['Clase','Clase ABC-XYZ del producto (ver la explicación en el maestro).'],
+  ['Nave','1 o 2.'],['Nivel','PB planta baja, EP entrepiso.'],['Lado','I izquierdo (lado A) o D derecho (lado B), mirando desde el portón.'],
+  ['Módulo','Tramo entre pórticos, de M01 (junto al portón) a M08 (fondo).'],['Columna','Número de hilera dentro del módulo, desde el portón.'],['Fila','Número de pila dentro de la hilera, desde la calle hacia la pared. F1 es la de adelante.'],
+  ['X centro (m)','Metros desde el muro del portón hasta el centro de la pila.'],['Y centro (m)','Metros desde la pared izquierda hasta el centro de la pila.'],
+  ['X desde–hasta (m)','Dónde empieza y termina la pila a lo largo de la nave (su ancho).'],['Y desde–hasta (m)','Dónde empieza y termina la pila a lo ancho de la nave (su largo).'],
+  ['Fondo desde la calle (m)','A qué distancia de la calle (o del pasillo del entrepiso) está la pila: 0 es la de adelante.'],
+  ['Altura libre (m)',`Altura disponible para apilar en ese lugar, ya descontado el margen de seguridad de ${v.marg} cm. En el entrepiso crece hacia la pared por la pendiente del techo.`],
+  ['Unid. máx. en la pila','Tope de unidades en esa pila: el menor entre el apilado permitido y lo que entra en la altura libre.'],
+  ['Unid. asignadas','Unidades de esa pila cuando el producto está en su stock máximo con margen. La última pila del producto puede quedar a medias.'],
+  ['Altura de la pila (m)','Unid. asignadas × alto de una unidad.']],
+ words:[
+  ['Slotting','Decidir dónde va cada producto en el depósito según cuánto se mueve: lo que más sale, más cerca del portón y a mano.'],
+  ['WMS','Sistema de gestión de depósito (Warehouse Management System): el programa que sabe qué hay en cada ubicación. Esta pestaña arma lo que necesita para empezar: el maestro de ubicaciones y qué producto va en cada una.'],
+  ['Posición o pila','Un lugar en el piso con un solo producto apilado. Es la unidad más chica de ubicación.'],
+  ['Columna o frente','Hilera de pilas del mismo producto que va de la calle hacia la pared.'],
+  ['Franja','Banda de pilas entre la calle central y la pared, en un lado y un nivel de una nave.'],
+  ['Calle central','El paso del medio de la nave por donde entra el camión. En planta baja las pilas dan a la calle.'],
+  ['Pasillo del entrepiso',`Pasillo junto al borde del entrepiso por donde se camina arriba; las pilas del entrepiso dan a ese pasillo.`],
+  ['Pórtico y módulo','Los pórticos son las columnas de la estructura, cada 6,23 m. El módulo es el tramo entre dos pórticos y sirve de referencia fija para ubicarse.'],
+  ['Cara de picking','El frente de la pila que da a la calle (F1): de ahí se saca la mercadería.'],
+  ['Área de preparación y área de descarga',`Los primeros ${v.zl} m de planta baja de cada nave, junto al portón: a la izquierda se arma la carga del camión, a la derecha se recibe la mercadería del fabricante.`],
+  ['Plazo del fabricante (lead time)',`Días que pasan desde que se pide hasta que llega la mercadería (hoy ${v.lt} días).`],
+  ['Nivel de servicio','Porcentaje de veces que se quiere tener stock cuando el cliente lo pide. Más alto, más stock de seguridad.'],
+  ['Flujo estable','Se calcula el stock que debería haber si se pide bien, con la venta normal, y no el stock que hay hoy en el depósito.'],
+  ['Margen de espacio',`Lugar extra que se reserva por encima del stock máximo físico (hoy ${v.mg}%).`],
+  ['Supuesto (≈) y Validado','Supuesto es un dato que no vino en la información y se estimó; validado es un dato que el dueño confirmó o corrigió. Se manejan en la pestaña Slotting.'],
+  ['Inmovilizado','Producto que casi no se vende. Se calcula con la venta de los últimos 90 días; si no tuvo venta, no ocupa lugar.'],
+  ['Reslotting','Volver a calcular las ubicaciones cuando cambia la venta o la mezcla de productos. Conviene hacerlo cada tanto (por ejemplo, cada tres meses), no todos los días.']]});
+const WSEC={sum:'Tabla 3 · Ocupación por nave, nivel y lado',prod:'Tabla 4 · Maestro de ubicaciones por producto',pos:'Tabla 5 · Detalle de posiciones',words:'Palabras que se usan en el depósito'};
+const WNUM=new Set(['#','Frente disponible (m)','Frente ocupado (m)','Frente libre (m)','Ocupación','SKU#','Columnas','Posiciones (pilas)','Capacidad (unid.)','A guardar con margen (unid.)','X centro (m)','Y centro (m)','Unid. por pila (máx.)','Altura de pila (m)','Filas de fondo','Capacidad de sus posiciones (unid.)','Unid./día','Stock de seguridad','Stock mínimo (punto de pedido)','Lote','Stock máximo (pedir hasta)','Stock máx. físico','Stock promedio','Dist. al portón (m)','Altura libre (m)','Unid. máx. en la pila','Unid. asignadas','Altura de la pila (m)','Fondo desde la calle (m)']);
+function wheads(G){for(const [id,k] of [['wsumt','sum'],['wprod','prod'],['wpos','pos']])$(id).tHead.rows[0].innerHTML=G[k].map(([h,d])=>`<th${WNUM.has(h)||(k==='sum'&&h==='SKU')?' class="n"':''} title="${esc(d)}">${esc(h)}</th>`).join('');
+  $('wgl').innerHTML=Object.keys(WSEC).map((k,i)=>`<details class="gl"${i===1?' open':''}><summary>${WSEC[k]}</summary><div class="scroll"><table class="stack"><thead><tr><th>${k==='words'?'Palabra':'Columna'}</th><th>Qué significa</th></tr></thead><tbody>${G[k].map(([h,d])=>`<tr><td>${esc(h)}</td><td>${esc(d)}</td></tr>`).join('')}</tbody></table></div></details>`).join('')}
+function wcoord(){ // dibujo del sistema de coordenadas de una nave
+  const s=12,W=50*s+150,H=20*s+90,ox=70,oy=30,X=x=>ox+x*s,Y=y=>oy+y*s;let g='';
+  g+=`<rect x="${X(0)}" y="${Y(0)}" width="${50*s}" height="${20*s}" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`;
+  g+=`<rect x="${X(0)}" y="${Y(ST)}" width="${50*s}" height="${(NW-2*ST)*s}" fill="var(--aisle)"/>`;
+  g+=`<rect x="${X(0)}" y="${Y(0)}" width="${ZL*s}" height="${ST*s}" fill="#0b2a5b" fill-opacity=".12"/><rect x="${X(0)}" y="${Y(NW-ST)}" width="${ZL*s}" height="${ST*s}" fill="#1f7a4d" fill-opacity=".12"/>`;
+  for(let k=1;k<8;k++)g+=`<line x1="${X(k*BAY)}" x2="${X(k*BAY)}" y1="${Y(0)}" y2="${Y(NW)}" stroke="var(--line)" stroke-dasharray="4 4"/>`;
+  for(let k=0;k<8;k++)g+=`<text x="${X(k*BAY+(k===7?(NL-7*BAY):BAY)/2)}" y="${Y(NW)+18}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--ink)">M${p2(k+1)}</text>`;
+  g+=`<rect x="${X(0)-8}" y="${Y(PORT[0])}" width="8" height="${(PORT[1]-PORT[0])*s}" fill="var(--red)"/><text x="${X(0)-14}" y="${Y(NW/2)}" font-size="12" font-weight="700" fill="var(--red)" text-anchor="middle" transform="rotate(-90 ${X(0)-14} ${Y(NW/2)})">Portón</text>`;
+  g+=`<text x="${X(25)}" y="${Y(ST/2)+4}" font-size="13" text-anchor="middle" fill="var(--ink)">Lado izquierdo (I) · lado A · Y de 0 a ${fmt(ST,2)} m</text><text x="${X(25)}" y="${Y(NW-ST/2)+4}" font-size="13" text-anchor="middle" fill="var(--ink)">Lado derecho (D) · lado B · Y de ${fmt(NW-ST,2)} a 20 m</text><text x="${X(25)}" y="${Y(NW/2)+4}" font-size="13" text-anchor="middle" fill="var(--mute)">Calle central</text>`;
+  g+=`<text x="${X(ZL/2)}" y="${Y(ST/2)+4}" font-size="11" text-anchor="middle" fill="#0b2a5b">Preparación</text><text x="${X(ZL/2)}" y="${Y(NW-ST/2)+4}" font-size="11" text-anchor="middle" fill="#1f7a4d">Descarga</text>`;
+  g+=`<circle cx="${X(0)}" cy="${Y(0)}" r="6" fill="var(--red)"/><text x="${X(0)-8}" y="${Y(0)-8}" font-size="12" font-weight="700" text-anchor="end" fill="var(--red)">0; 0</text>`;
+  g+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>`;
+  g+=`<line x1="${X(0)}" y1="${Y(0)-14}" x2="${X(50)}" y2="${Y(0)-14}" stroke="var(--red)" stroke-width="2" marker-end="url(#ar)"/><text x="${X(50)}" y="${Y(0)-20}" font-size="13" font-weight="700" text-anchor="end" fill="var(--red)">X: metros desde el portón hacia el fondo (0 a 50)</text>`;
+  g+=`<line x1="${X(50)+16}" y1="${Y(0)}" x2="${X(50)+16}" y2="${Y(NW)}" stroke="var(--red)" stroke-width="2" marker-end="url(#ar)"/><text x="${X(50)+24}" y="${Y(NW/2)}" font-size="13" font-weight="700" fill="var(--red)" text-anchor="middle" transform="rotate(90 ${X(50)+24} ${Y(NW/2)})">Y: m desde la pared izq.</text>`;
+  const px=15.2,py=4.7;/*ejemplo del código*/g+=`<circle cx="${X(px)}" cy="${Y(py)}" r="5" fill="#0b2a5b"/><text x="${X(px)+9}" y="${Y(py)+16}" font-size="12" fill="#0b2a5b" font-weight="700">ejemplo: X152-Y047 = X 15,2 m · Y 4,7 m</text>`;
+  $('wcoord').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:620px;max-width:900px" role="img" aria-label="Sistema de coordenadas X, Y de una nave">${g}</svg>`;
+}
+// ---------- codificación de ubicaciones (WMS): se recalcula en cada corrida del slotting
+const SIDE={A:'I',B:'D'},SIDET={A:'izquierdo',B:'derecho'},p2=v=>String(v).padStart(2,'0');
+const clearAt=(r,lv,j)=>lv==='PB'?HPB-MARG:HEP+SLOPE*(ST-WALK-(j+1)*(r.L+GAP)+GAP)-MARG;
+let WDIRTY=true;const wk=c=>c.replace('-PB-','-0-').replace('-EP-','-1-'); // planta baja antes que entrepiso al ordenar por recorrido
+function geo(S,ord){
+  for(const s of S){const L=[];for(const r of ord)for(const c of r.cols)if(c.s===s)L.push(c);
+    L.sort((a,b)=>a.x-b.x);const cnt={};
+    for(const c of L){c.mod=Math.min(8,Math.floor((c.x+1e-6)/BAY)+1);c.ci=(cnt[c.mod]=(cnt[c.mod]||0)+1);
+      c.code=`N${s.n}-${s.lv}-${SIDE[s.sd]}-M${p2(c.mod)}-C${p2(c.ci)}`}}
+}
+function wrows(r){ // tramos contiguos por franja y datos de cada posición
+  const g=new Map();
+  for(const c of r.cols){(g.get(c.s)??g.set(c.s,[]).get(c.s)).push(c)}
+  const tr=[...g.entries()].map(([s,cs])=>{cs.sort((a,b)=>a.x-b.x);return {s,cs,u:cs.reduce((a,c)=>a+c.u,0)}});
+  tr.sort((a,b)=>b.u-a.u);
+  const pos=[];
+  for(const c of r.cols){let left=c.u;const s=c.s,A=s.sd==='A',e=A?(s.lv==='PB'?ST:ST-WALK):(s.lv==='PB'?NW-ST:NW-ST+WALK);for(let j=0;j<c.k;j++){const u=Math.min(c.cp[j],left);left-=u;const d0=j*(r.L+GAP),y0=A?e-d0-r.L:e+d0;pos.push({c,j,u,cap:c.cp[j],code:c.code+'-F'+(j+1),x0:c.x,x1:c.x+r.W,y0,y1:y0+r.L,xc:c.x+r.W/2,yc:y0+r.L/2})}}
+  const d3=v=>String(Math.max(0,Math.round(v*10))).padStart(3,'0');for(const q of pos)q.cc=`${q.code}-X${d3(q.xc)}-Y${d3(q.yc)}`;return {tr,pos};
+}
+function locs(r){
+  if(!r.pilas)return 'No ocupa lugar';
+  return wrows(r).tr.map(({cs})=>{const a=cs[0].code,b=cs[cs.length-1].code;return a===b?a:a+' a '+b.split('-').slice(-2).join('-')}).join(' · ')+(r.lost?` · ${r.lost} unid. sin lugar`:'');
+}
+function wdata(){
+  const ord=window._ord||[],S=window._S||[],P=[],Q=[];
+  for(const r of ord){
+    const {tr,pos}=wrows(r),m=tr[0];
+    const cap=pos.reduce((a,q)=>a+q.cap,0),cpp=r.pilas?cap/r.pilas:0;
+    const mods=m?[...new Set(m.cs.map(c=>c.mod))]:[],mp=m?pos.filter(q=>q.c.s===m.s):[],av=k=>mp.reduce((a,q)=>a+q[k],0)/(mp.length||1),mn=k=>Math.min(...mp.map(q=>q[k])),mxx=k=>Math.max(...mp.map(q=>q[k]));
+    const ep=v=>cpp?fmt(v/cpp,1):'—';
+    P.push({r,tr,pos,cap,main:m?m.cs[0].code+'-F1':'—',cc:m?pos.find(q=>q.c===m.cs[0]&&q.j===0).cc:'—',xc:m?fmt(av('xc'),1):'—',yc:m?fmt(av('yc'),1):'—',xr:m?fmt(mn('x0'),1)+'–'+fmt(mxx('x1'),1):'—',yr:m?fmt(mn('y0'),1)+'–'+fmt(mxx('y1'),1):'—',
+      all:r.pilas?tr.map(({cs})=>{const a=cs[0].code,b=cs[cs.length-1].code;return a===b?a:a+' a '+b.split('-').slice(-2).join('-')}).join(' · '):'—',
+      nave:m?'Nave '+m.s.n:'—',niv:m?(m.s.lv==='PB'?'Planta baja':'Entrepiso'):'—',lado:m?`${SIDET[m.s.sd]} (${SIDE[m.s.sd]} · lado ${m.s.sd})`:'—',
+      mod:mods.length?(mods.length>1?'M'+p2(mods[0])+' a M'+p2(mods[mods.length-1]):'M'+p2(mods[0])):'—',
+      rng:m?fmt(m.cs[0].x,1)+'–'+fmt(m.cs[m.cs.length-1].x+r.W,1):'—',
+      umax:Math.max(0,...pos.map(q=>q.cap)),fil:Math.max(0,...r.cols.map(c=>c.k)),
+      pil:r.pilas?`${ep(r.ss)} / ${ep(r.rop)} / ${ep(r.sfis)}`:'—',
+      obs:[!r.pilas?'Sin venta en los últimos 90 días: en flujo estable no tiene stock ni posición':'',tr.length>1?`Repartido en ${tr.length} franjas; la principal tiene ${fmt(m.u)} de ${fmt(r.U)} unid.`:'',r.lost?`${r.lost} unidades sin lugar`:'',r.inm?'Inmovilizado: se dimensiona con la venta de los últimos 90 días':'',r.sup?'Medidas supuestas (≈): validar en la pestaña Slotting':'',r.hs?'Alto supuesto':''].filter(Boolean).join('. '),
+      key:m?m.cs[0].code:'Z'});
+    for(const q of pos){const c=q.c,s=c.s,d0=q.j*(r.L+GAP);
+      Q.push({q,r,s,c,lab:q.cc.replace(/-/g,''),fr:fmt(q.x0,2)+'–'+fmt(q.x1,2),fy:fmt(q.y0,2)+'–'+fmt(q.y1,2),fo:fmt(d0,2)+'–'+fmt(d0+r.L,2),cl:clearAt(r,s.lv,q.j),h:q.u*r.H})}
+  }
+  Q.sort((a,b)=>wk(a.q.code)<wk(b.q.code)?-1:wk(a.q.code)>wk(b.q.code)?1:0);
+  const sum=[];for(const n of [1,2])for(const lv of ['PB','EP'])for(const sd of ['A','B']){const s=S.find(x=>x.n===n&&x.lv===lv&&x.sd===sd);if(!s)continue;
+    const cs=ord.flatMap(r=>r.cols.filter(c=>c.s===s).map(c=>[r,c]));
+    sum.push({lab:`N${n}-${lv}-${SIDE[sd]} · nave ${n}, ${lv==='PB'?'planta baja':'entrepiso'}, lado ${SIDET[sd]}`,disp:s.x1-s.x0,occ:Math.min(s.cur,s.x1)-s.x0,sku:new Set(cs.map(([r])=>r.code)).size,cols:cs.length,pil:cs.reduce((a,[,c])=>a+c.k,0),cap:cs.reduce((a,[,c])=>a+c.cp.slice(0,c.k).reduce((x,y)=>x+y,0),0),u:cs.reduce((a,[,c])=>a+c.u,0)})}
+  return {P,Q,sum};
+}
+function wms(){
+  if($('tab-wms').hidden){WDIRTY=true;return}
+  const {P,Q,sum}=wdata();WDIRTY=false;
+  const G=GL(GV());wheads(G);wcoord();$('wyc').textContent=fmt(ST,2)+' y '+fmt(NW-ST,2);$('wstamp').textContent=$('stamp').textContent;$('wzl').textContent=fmt(ZL,1).replace(/,0$/,'');$('wpas').textContent=fmt(PASS*100);
+  const nPos=Q.length,nCol=new Set(Q.map(x=>x.c)).size,con=P.filter(x=>x.r.pilas).length;
+  $('wlead').textContent=`Cada producto tiene un código de ubicación que dice en qué nave, en qué nivel, de qué lado, entre qué pórticos y en qué pila está. Con el slotting actual hay ${fmt(con)} SKU con lugar asignado en ${fmt(nCol)} columnas y ${fmt(nPos)} posiciones (pilas)${P.length>con?`; ${P.length-con} productos sin venta no ocupan posición`:''}.`;
+  const tot=sum.reduce((a,x)=>({disp:a.disp+x.disp,occ:a.occ+x.occ,sku:a.sku+x.sku,cols:a.cols+x.cols,pil:a.pil+x.pil,cap:a.cap+x.cap,u:a.u+x.u}),{disp:0,occ:0,sku:0,cols:0,pil:0,cap:0,u:0});
+  const sr=(x,b)=>`<tr${b?' style="font-weight:700"':''}><td>${esc(x.lab)}</td><td class="n">${fmt(x.disp,1)}</td><td class="n">${fmt(x.occ,1)}</td><td class="n">${fmt(x.disp-x.occ,1)}</td><td class="n">${fmt(x.occ/x.disp*100)}%</td><td class="n">${fmt(x.sku)}</td><td class="n">${fmt(x.cols)}</td><td class="n">${fmt(x.pil)}</td><td class="n">${fmt(x.cap)}</td><td class="n">${fmt(x.u)}</td></tr>`;
+  $('wsumt').tBodies[0].innerHTML=sum.map(x=>sr(x)).join('')+sr({...tot,lab:'Total (un SKU partido en dos franjas cuenta en ambas)'},1);
+  const q=$('wq').value.trim().toUpperCase(),nv=$('wnv').value,lv=$('wlv').value;
+  const okP=x=>(!q||(x.r.code+' '+x.r.desc+' '+x.all+' '+x.pos.map(q=>q.cc).join(' ')).toUpperCase().includes(q))&&(!nv&&!lv||x.tr.some(t=>(!nv||t.s.n==nv)&&(!lv||t.s.lv===lv)));
+  let LP=P.filter(okP);if($('wor').value==='cd')LP=[...LP].sort((a,b)=>wk(a.key)<wk(b.key)?-1:wk(a.key)>wk(b.key)?1:0);
+  $('wprod').tBodies[0].innerHTML=LP.map(x=>{const r=x.r;return `<tr data-c="${esc(r.code)}"${r.pilas?'':' class="off"'}><td class="n">${r.rk}</td><td class="cd">${esc(x.cc)}</td><td class="cd">${esc(x.main)}</td><td>${esc(x.all)}</td><td>${x.nave}</td><td>${x.niv}</td><td>${esc(x.lado)}</td><td>${x.mod}</td><td class="n">${x.xc}</td><td class="n">${x.yc}</td><td>${x.xr}</td><td>${x.yr}</td><td><b>${esc(r.code)}</b></td><td>${esc(r.desc)}</td><td>${esc(r.cat)}</td><td><b>${r.inm?'Inm.':r.abc+r.xyz}</b></td><td>${r.sup?'≈ ':''}${fmt(r.W,2)} × ${fmt(r.L,2)} × ${r.hs?'≈ ':''}${fmt(r.H,2)}</td><td class="n">${x.umax||'—'}</td><td class="n">${r.pilas?fmt(r.hp||0,2):'—'}</td><td class="n"><b>${fmt(r.pilas)}</b></td><td class="n">${fmt(r.cols.length)}</td><td class="n">${x.fil||'—'}</td><td class="n">${fmt(x.cap)}</td><td class="n">${fmt(r.U)}</td><td class="n">${fmt(r.d,2)}</td><td>${REVT[r.abc]}</td><td class="n">${fmt(r.ss)}</td><td class="n"><b>${fmt(r.rop)}</b></td><td class="n">${fmt(r.lote)}</td><td class="n"><b>${fmt(r.smax)}</b></td><td class="n">${fmt(r.sfis)}</td><td class="n">${fmt(r.sprom)}</td><td>${x.pil}</td><td class="n">${fmt(r.dist||0)}</td><td>${esc(x.obs)}</td></tr>`}).join('');
+  const okQ=x=>(!q||(x.r.code+' '+x.r.desc+' '+x.q.cc).toUpperCase().includes(q))&&(!nv||x.s.n==nv)&&(!lv||x.s.lv===lv);
+  const LQ=Q.filter(okQ);
+  $('wpos').tBodies[0].innerHTML=LQ.map(x=>`<tr data-c="${esc(x.r.code)}"><td class="cd">${esc(x.q.cc)}</td><td class="cd">${x.lab}</td><td class="cd">${x.q.code}</td><td>${esc(x.r.code)}</td><td>${esc(x.r.desc)}</td><td>${x.r.inm?'Inm.':x.r.abc+x.r.xyz}</td><td>${x.s.n}</td><td>${x.s.lv}</td><td>${SIDE[x.s.sd]} (${SIDET[x.s.sd]})</td><td>M${p2(x.c.mod)}</td><td>C${p2(x.c.ci)}</td><td>F${x.q.j+1}</td><td class="n">${fmt(x.q.xc,1)}</td><td class="n">${fmt(x.q.yc,1)}</td><td>${x.fr}</td><td>${x.fy}</td><td class="n">${fmt(x.q.j*(x.r.L+GAP),2)}</td><td class="n">${fmt(x.cl,2)}</td><td class="n">${x.q.cap}</td><td class="n">${x.q.u}</td><td class="n">${fmt(x.h,2)}</td></tr>`).join('');
+  $('wcount').textContent=`Mostrando ${LP.length} de ${P.length} productos y ${LQ.length} de ${Q.length} posiciones.`;
+}
+for(const i of ['wq','wnv','wlv','wor'])$(i).addEventListener('input',()=>{WDIRTY=true;wms()});
+{const n=v=>String(v).replace('.',','),csv=(H,R)=>'\ufeff'+[H,...R].map(a=>a.map(v=>{v=String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
+  $('wdl1').onclick=async()=>{const {P}=wdata();
+    const H=['Orden','Código de ubicación principal (completo)','Código corto (sin X, Y)','Todas sus ubicaciones','Nave','Nivel','Lado','Módulos','X centro (m)','Y centro (m)','X desde-hasta (m)','Y desde-hasta (m)','SKU','Artículo','Categoría','Clase','Ancho (m)','Largo (m)','Alto (m)','Unid. por pila (máx.)','Altura de pila (m)','Posiciones (pilas)','Columnas','Filas de fondo','Capacidad (unid.)','A guardar con margen (unid.)','Unid./día','Revisión','Stock de seguridad','Stock mínimo (punto de pedido)','Lote','Stock máximo (pedir hasta)','Stock máx. físico','Stock promedio','En pilas: seg./mín./máx. físico','Distancia al portón (m)','Observaciones'];
+    const R=P.map(x=>{const r=x.r;return [r.rk,x.cc,x.main,x.all,x.nave,x.niv,x.lado,x.mod,x.xc,x.yc,x.xr,x.yr,r.code,r.desc,r.cat,r.inm?'Inm.':r.abc+r.xyz,n(r.W),n(r.L),n(r.H),x.umax,n((r.hp||0).toFixed(2)),r.pilas,r.cols.length,x.fil,x.cap,r.U,n(r.d.toFixed(2)),REVT[r.abc],r.ss,r.rop,r.lote,r.smax,r.sfis,r.sprom,x.pil,Math.round(r.dist||0),x.obs]});
+    try{await saveFile(`maestro_ubicaciones_venta_${$('g').value}.csv`,csv(H,R),'text/csv');msg('wmsg','Descarga lista.')}catch(e){msg('wmsg','La descarga no se completó.')}};
+  $('wdl2').onclick=async()=>{const {Q}=wdata();
+    const H=['Código de posición (completo)','Etiqueta (sin guiones)','Código corto (sin X, Y)','SKU','Artículo','Clase','Nave','Nivel','Lado','Módulo','Columna','Fila','X centro (m)','Y centro (m)','X desde (m)','X hasta (m)','Y desde (m)','Y hasta (m)','Fondo desde la calle (m)','Altura libre (m)','Unid. máx. en la pila','Unid. asignadas','Altura de la pila (m)'];
+    const R=Q.map(x=>{const d0=x.q.j*(x.r.L+GAP);return [x.q.cc,x.lab,x.q.code,x.r.code,x.r.desc,x.r.inm?'Inm.':x.r.abc+x.r.xyz,x.s.n,x.s.lv,SIDE[x.s.sd],'M'+p2(x.c.mod),'C'+p2(x.c.ci),'F'+(x.q.j+1),n(x.q.xc.toFixed(2)),n(x.q.yc.toFixed(2)),n(x.q.x0.toFixed(2)),n(x.q.x1.toFixed(2)),n(x.q.y0.toFixed(2)),n(x.q.y1.toFixed(2)),n(d0.toFixed(2)),n(x.cl.toFixed(2)),x.q.cap,x.q.u,n(x.h.toFixed(2))]});
+    try{await saveFile(`posiciones_wms_venta_${$('g').value}.csv`,csv(H,R),'text/csv');msg('wmsg','Descarga lista.')}catch(e){msg('wmsg','La descarga no se completó.')}};
 }
 function table(ord){
   $('inm').tBodies[0].innerHTML=ord.filter(r=>r.inm).map(r=>`<tr data-c="${esc(r.code)}"><td>${esc(r.code)}</td><td>${esc(r.desc)}</td><td class="n">${fmt(r.sem,1)}</td><td class="n">${r.u90}</td><td>${esc(r.ult)}</td><td>${r.sup?'≈ ':''}${fmt(r.W,2)} × ${fmt(r.L,2)}</td><td class="n">${fmt(r.d,2)}</td><td class="n">${fmt(r.ss)}</td><td class="n">${fmt(r.rop)}</td><td class="n">${fmt(r.smax)}</td><td class="n">${r.pilas}</td><td><b>${esc(locs(r))}</b></td></tr>`).join('');
@@ -762,7 +1012,7 @@ async function saveFile(name,data,mime){
   if(DL){await DL.save({filename:name,data});return}
   const b=new Blob([data],{type:mime}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
 }
-function tab(){const h=location.hash,c=h==='#comentarios',v=h==='#vista3d';$('tab-slot').hidden=c||v;$('tab-com').hidden=!c;$('tab-3d').hidden=!v;$('t-slot').setAttribute('aria-selected',!c&&!v);$('t-com').setAttribute('aria-selected',c);$('t-3d').setAttribute('aria-selected',v);if(v)show3d()}
+function tab(){const h=location.hash,c=h==='#comentarios',v=h==='#vista3d',w=h==='#ubicaciones';$('tab-slot').hidden=c||v||w;$('tab-com').hidden=!c;$('tab-3d').hidden=!v;$('tab-wms').hidden=!w;$('t-slot').setAttribute('aria-selected',!c&&!v&&!w);$('t-com').setAttribute('aria-selected',c);$('t-3d').setAttribute('aria-selected',v);$('t-wms').setAttribute('aria-selected',w);if(v)show3d();if(w)wms()}
 $('v3view').addEventListener('change',()=>{show3d().then(()=>camAt('a'))});$('v3lab').addEventListener('change',show3d);
 $('v3a').onclick=()=>camAt('a');$('v3b').onclick=()=>camAt('b');$('v3c').onclick=()=>camAt('c');
 addEventListener('hashchange',tab);tab();
